@@ -1,6 +1,6 @@
 {
   "name": "deckhouse",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
   "scripts": {
     "dev": "next dev",
@@ -16,6 +16,7 @@
     "@clerk/nextjs": "^7.6.5",
     "@clerk/ui": "^1.28.0",
     "@neondatabase/serverless": "^1.1.0",
+    "@vercel/blob": "^2.7.0",
     "ably": "^2.26.0",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
@@ -25,6 +26,7 @@
     "nanoid": "^6.0.1",
     "next": "16.3.0",
     "next-themes": "^0.4.6",
+    "pngjs": "^7.0.0",
     "radix-ui": "^1.6.7",
     "react": "19.2.8",
     "react-dom": "19.2.8",
@@ -37,6 +39,7 @@
   "devDependencies": {
     "@tailwindcss/postcss": "^4",
     "@types/node": "^20",
+    "@types/pngjs": "^6.0.5",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "@vitejs/plugin-react": "^6.0.5",

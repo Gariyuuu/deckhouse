@@ -5,6 +5,7 @@ import { db } from "@/lib/db/client";
 import { playerCosmetics } from "@/lib/db/schema";
 import { themeIdFromCosmeticId } from "@/lib/themes/theme-cosmetics";
 import { ThemesClient } from "./themes-client";
+import { CustomBackground } from "./custom-background";
 
 export default async function ThemesPage() {
   const profile = await getOrCreateProfile();
@@ -31,6 +32,13 @@ export default async function ThemesPage() {
         Spin the wheel or pick directly — table felt and backdrop for every game you play. Purely cosmetic.
       </p>
       <ThemesClient initialThemeId={profile.equippedTableTheme} initialFavoriteThemeIds={favoriteThemeIds} />
+
+      <div className="mt-10">
+        <CustomBackground
+          initialUrl={profile.customBackgroundUrl}
+          initialEnabled={profile.useCustomBackground}
+        />
+      </div>
     </div>
   );
 }

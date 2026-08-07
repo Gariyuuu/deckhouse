@@ -40,6 +40,8 @@ export const users = pgTable("users", {
   equippedCardBack: text("equipped_card_back").notNull().default("classic"),
   equippedTableTheme: text("equipped_table_theme").notNull().default("classic-green"),
   equippedProfileFrame: text("equipped_profile_frame").notNull().default("none"),
+  customBackgroundUrl: text("custom_background_url"),
+  useCustomBackground: boolean("use_custom_background").notNull().default(false),
   language: text("language").notNull().default("en"),
   onboardedAt: timestamp("onboarded_at"),
   createdAt: timestamp("created_at").notNull().defaultNow(),

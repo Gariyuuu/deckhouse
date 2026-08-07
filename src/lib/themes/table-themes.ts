@@ -2,11 +2,18 @@ export interface TableTheme {
   id: string;
   name: string;
   feltGradient: string; // tailwind gradient classes for the table surface
-  backgroundGradient: string; // tailwind gradient classes for the page/table backdrop
+  backgroundGradient: string; // tailwind gradient classes for the page/table backdrop (fallback while the image loads)
+  backgroundImageUrl: string; // procedurally generated PNG backdrop, see scripts/generate-backgrounds.mjs
   accentText: string;
 }
 
-export const TABLE_THEMES: TableTheme[] = [
+function themeBackgroundImageUrl(themeId: string): string {
+  return `/backgrounds/${themeId}.png`;
+}
+
+type ThemeDef = Omit<TableTheme, "backgroundImageUrl">;
+
+const THEME_DEFS: ThemeDef[] = [
   {
     id: "classic-green",
     name: "Classic Green",
@@ -92,6 +99,11 @@ export const TABLE_THEMES: TableTheme[] = [
     accentText: "text-purple-300",
   },
 ];
+
+export const TABLE_THEMES: TableTheme[] = THEME_DEFS.map((def) => ({
+  ...def,
+  backgroundImageUrl: themeBackgroundImageUrl(def.id),
+}));
 
 export function getTableTheme(id: string): TableTheme {
   return TABLE_THEMES.find((t) => t.id === id) ?? TABLE_THEMES[0];

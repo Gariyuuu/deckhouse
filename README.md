@@ -90,13 +90,15 @@ Note: building locally requires *some* value for `DATABASE_URL` (it doesn't need
 
 ## Deployment
 
-Live at **https://deckhouse-three.vercel.app**, deployed on Vercel with a real Neon database, Clerk app, and Ably app. No persistent socket server is required — realtime uses Ably instead. To deploy your own instance:
+Live at **https://deckhouse-three.vercel.app**, deployed on Vercel with a real Neon database, Clerk app, Ably app, and Vercel Blob store. No persistent socket server is required — realtime uses Ably instead. To deploy your own instance:
 
 1. Create a Neon project and run `npx drizzle-kit push` against it (or use Vercel's Neon marketplace integration — `vercel integration add neon` — which provisions the DB and writes `DATABASE_URL` into your Vercel env automatically).
 2. Create a Clerk application and add its keys as environment variables.
 3. Create an Ably application (free tier is enough) and add `ABLY_API_KEY`.
-4. `vercel deploy --prod` (or connect the repo in the Vercel dashboard).
-5. `npx tsx src/lib/db/seed.ts` (with `DATABASE_URL` set) to seed achievements/cosmetics; the `challenges` table has no seed data yet.
+4. Create a Vercel Blob store (`vercel blob create-store <name> --access public --yes`) for custom background uploads — writes `BLOB_READ_WRITE_TOKEN` automatically.
+5. `vercel deploy --prod` (or connect the repo in the Vercel dashboard).
+6. `npx tsx src/lib/db/seed.ts` (with `DATABASE_URL` set) to seed achievements/cosmetics; the `challenges` table has no seed data yet.
+7. `node scripts/generate-backgrounds.mjs` regenerates the 12 theme backdrop PNGs in `public/backgrounds/` if you ever want to change their palettes/patterns — already committed, so this is optional.
 
 See `PROJECT_CONTEXT.md`'s Deployment section for the exact CLI commands used to provision this instance, including a couple of gotchas (a Vercel-managed Neon org rejects direct `neonctl` project creation; a malformed `pnpm-workspace.yaml` build-approval setting broke `pnpm install` in Vercel's CI specifically).
 

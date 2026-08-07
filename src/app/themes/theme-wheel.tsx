@@ -118,20 +118,22 @@ export function ThemeWheel({
             ))}
           </motion.div>
 
-          {/* Center preview */}
+          {/* Center preview — shows the real backdrop art, not just the felt gradient */}
           <div
             className={cn(
-              "pointer-events-none relative z-10 flex size-32 flex-col items-center justify-center gap-1 rounded-full bg-gradient-to-br text-center shadow-lg",
+              "pointer-events-none relative z-10 flex size-32 flex-col items-center justify-center gap-1 overflow-hidden rounded-full bg-gradient-to-br bg-cover bg-center text-center shadow-lg",
               preview.feltGradient
             )}
+            style={{ backgroundImage: `url(${preview.backgroundImageUrl})` }}
           >
+            <div className="absolute inset-0 bg-black/25" />
             {isEquipped && (
-              <span className="absolute -top-1.5 flex items-center gap-0.5 rounded-full bg-primary px-2 py-0.5 text-[9px] font-bold text-primary-foreground">
+              <span className="absolute -top-1.5 z-10 flex items-center gap-0.5 rounded-full bg-primary px-2 py-0.5 text-[9px] font-bold text-primary-foreground">
                 <Check className="size-2.5" /> EQUIPPED
               </span>
             )}
-            <Sparkles className={cn("size-4", preview.accentText)} />
-            <span className={cn("px-2 text-xs font-bold leading-tight drop-shadow", preview.accentText)}>
+            <Sparkles className={cn("relative z-10 size-4 drop-shadow", preview.accentText)} />
+            <span className={cn("relative z-10 px-2 text-xs font-bold leading-tight drop-shadow", preview.accentText)}>
               {preview.name}
             </span>
           </div>

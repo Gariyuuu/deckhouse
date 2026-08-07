@@ -9,6 +9,25 @@ export interface PatchNoteEntry {
  */
 export const PATCH_NOTES: PatchNoteEntry[] = [
   {
+    version: "0.3.0",
+    date: "2026-08-07",
+    categories: {
+      New: [
+        "Every table theme now has real generated artwork instead of a flat gradient — visible in the theme wheel, the grid picker, and as the actual page backdrop behind Poker and Blackjack tables",
+        "Upload your own background — PNG, JPEG, or WebP up to 4MB, from Themes. Your upload overrides the theme backdrop on every table until you switch it off, and can be swapped or removed any time",
+      ],
+      Improved: [],
+      Fixed: [],
+      Balance: [],
+      UI: [
+        "Theme wheel's center preview and the theme grid cards now show the real backdrop image instead of just a gradient swatch",
+      ],
+      "Known Issues": [
+        "Custom backgrounds are stored per-player, not per-room — the table felt (set by the room host) is still shared, but your personal backdrop is private to you and not visible to other players at your table",
+      ],
+    },
+  },
+  {
     version: "0.2.0",
     date: "2026-08-07",
     categories: {
