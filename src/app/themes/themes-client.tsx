@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { TABLE_THEMES } from "@/lib/themes/table-themes";
 import { ThemeWheel } from "./theme-wheel";
@@ -16,6 +17,7 @@ export function ThemesClient({
   const [equipped, setEquipped] = useState(initialThemeId);
   const [favorites, setFavorites] = useState(new Set(initialFavoriteThemeIds));
   const [pending, startTransition] = useTransition();
+  const router = useRouter();
 
   function apply(themeId: string) {
     const previous = equipped;
@@ -28,6 +30,8 @@ export function ThemesClient({
       });
       if (res.ok) {
         toast.success(`${TABLE_THEMES.find((t) => t.id === themeId)?.name} equipped`);
+        // Re-render server components (root layout's site-wide backdrop, table pages) with the new theme.
+        router.refresh();
       } else {
         setEquipped(previous);
         toast.error("Couldn't save theme");

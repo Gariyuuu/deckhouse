@@ -1,4 +1,5 @@
 import "server-only";
+import { cache } from "react";
 import { auth, currentUser as clerkCurrentUser } from "@clerk/nextjs/server";
 import { eq } from "drizzle-orm";
 import { db } from "@/lib/db/client";
@@ -8,8 +9,12 @@ import { users } from "@/lib/db/schema";
  * Gets (and lazily creates) the Deckhouse profile row for the signed-in Clerk user.
  * This is the ONLY place a profile row should be created — never trust a userId
  * or profile payload sent from the client.
+ *
+ * Wrapped in React's `cache()` so the root layout and any page/component that
+ * also calls this within the same request (e.g. Navbar) share one DB round-trip
+ * instead of each re-querying.
  */
-export async function getOrCreateProfile() {
+export const getOrCreateProfile = cache(async () => {
   const { userId: clerkId } = await auth();
   if (!clerkId) return null;
 
@@ -43,7 +48,7 @@ export async function getOrCreateProfile() {
 
   // Lost a race with a concurrent request creating the same row.
   return db.query.users.findFirst({ where: eq(users.clerkId, clerkId) });
-}
+});
 
 async function ensureUniqueUsername(base: string): Promise<string> {
   const sanitized = base.toLowerCase().replace(/[^a-z0-9_]/g, "").slice(0, 20) || "player";

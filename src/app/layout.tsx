@@ -7,6 +7,8 @@ import { Toaster } from "@/components/ui/sonner";
 import { ThemeProvider } from "@/components/theme-provider";
 import { Navbar } from "@/components/layout/navbar";
 import { MobileNav } from "@/components/layout/mobile-nav";
+import { getOrCreateProfile } from "@/lib/auth/current-user";
+import { resolvePersonalBackdropUrl } from "@/lib/themes/backdrop";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -43,7 +45,10 @@ export const viewport: Viewport = {
   ],
 };
 
-export default function RootLayout({ children }: LayoutProps<"/">) {
+export default async function RootLayout({ children }: LayoutProps<"/">) {
+  const profile = await getOrCreateProfile();
+  const backdropUrl = profile ? resolvePersonalBackdropUrl(profile) : null;
+
   return (
     <html
       lang="en"
@@ -51,7 +56,21 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       suppressHydrationWarning
       className={`${geistSans.variable} ${geistMono.variable} ${spaceGrotesk.variable} h-full antialiased`}
     >
-      <body className="min-h-full flex flex-col bg-background text-foreground">
+      <body
+        className="min-h-full flex flex-col bg-background text-foreground"
+        style={
+          backdropUrl
+            ? {
+                backgroundImage: `url(${backdropUrl})`,
+                backgroundSize: "cover",
+                backgroundPosition: "center",
+                backgroundAttachment: "fixed",
+              }
+            : undefined
+        }
+      >
+        {/* Legibility tint over the personal backdrop — fixed, not theme-driven, so it reads in both light and dark mode. */}
+        {backdropUrl && <div className="fixed inset-0 -z-10 bg-black/45" />}
         <ClerkProvider appearance={{ theme: shadcn }}>
           <ThemeProvider
             attribute="class"

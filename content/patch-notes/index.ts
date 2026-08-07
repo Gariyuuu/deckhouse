@@ -9,6 +9,23 @@ export interface PatchNoteEntry {
  */
 export const PATCH_NOTES: PatchNoteEntry[] = [
   {
+    version: "0.3.1",
+    date: "2026-08-07",
+    categories: {
+      New: [],
+      Improved: [
+        "Your equipped theme (or custom background) now shows up across the entire app — landing page, hub, lobby, everywhere — not just behind Poker/Blackjack tables",
+        "Applying a theme, uploading a background, or toggling it now updates the whole app immediately, no refresh needed",
+      ],
+      Fixed: [
+        "The v0.3.0 backdrop art only ever rendered on live Poker/Blackjack tables; picking a theme elsewhere had no visible effect anywhere else in the app",
+      ],
+      Balance: [],
+      UI: [],
+      "Known Issues": [],
+    },
+  },
+  {
     version: "0.3.0",
     date: "2026-08-07",
     categories: {

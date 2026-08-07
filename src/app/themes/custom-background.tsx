@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
+import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { ImagePlus, Loader2, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -21,6 +22,7 @@ export function CustomBackground({
   const [enabled, setEnabled] = useState(initialEnabled);
   const [uploading, setUploading] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
+  const router = useRouter();
 
   async function handleFile(file: File) {
     if (!ACCEPTED_TYPES.includes(file.type)) {
@@ -44,7 +46,8 @@ export function CustomBackground({
       }
       setUrl(data.url);
       setEnabled(true);
-      toast.success("Custom background applied to your tables");
+      toast.success("Custom background applied everywhere");
+      router.refresh();
     } finally {
       setUploading(false);
     }
@@ -60,6 +63,8 @@ export function CustomBackground({
     if (!res.ok) {
       setEnabled(!next);
       toast.error("Couldn't update background");
+    } else {
+      router.refresh();
     }
   }
 
@@ -73,6 +78,7 @@ export function CustomBackground({
       toast.error("Couldn't remove background");
     } else {
       toast.success("Custom background removed");
+      router.refresh();
     }
   }
 
@@ -82,7 +88,7 @@ export function CustomBackground({
         <div>
           <h2 className="font-heading text-lg font-semibold">Custom background</h2>
           <p className="text-sm text-muted-foreground">
-            Upload your own image to use behind the table instead of a built-in theme. PNG, JPEG, or WebP, up to 4MB.
+            Upload your own image to use across the whole app instead of a built-in theme. PNG, JPEG, or WebP, up to 4MB.
           </p>
         </div>
       </div>

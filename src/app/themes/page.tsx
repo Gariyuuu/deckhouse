@@ -29,7 +29,7 @@ export default async function ThemesPage() {
     <div className="mx-auto w-full max-w-4xl px-4 py-12">
       <h1 className="font-heading text-3xl font-bold">Themes</h1>
       <p className="mb-8 text-muted-foreground">
-        Spin the wheel or pick directly — table felt and backdrop for every game you play. Purely cosmetic.
+        Spin the wheel or pick directly — your backdrop shows up across the whole app, not just at the table. Purely cosmetic.
       </p>
       <ThemesClient initialThemeId={profile.equippedTableTheme} initialFavoriteThemeIds={favoriteThemeIds} />
 
