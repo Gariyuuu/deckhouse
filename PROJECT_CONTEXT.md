@@ -8,20 +8,23 @@ Deckhouse is a social, browser-based multiplayer card game hub — **not** a gam
 
 Brand identity: name **Deckhouse**, tagline "Your table. Your friends. Every game." Logo is a white spade glyph on a violet→cyan gradient rounded square (`src/components/layout/logo.tsx`, `public/favicon.svg`). Palette lives in `src/app/globals.css` (`:root` / `.dark` blocks) — deliberately not red/black/gold to avoid the tacky-casino look.
 
-## Current status (v0.1.0)
+## Current status (v0.2.0) — LIVE
+
+Deployed at **https://deckhouse-three.vercel.app**, backed by a real Neon database, a real Clerk app, and a real Ably app (not just local/keyless dev credentials). Repo: `github.com/Gariyuuu/deckhouse`.
 
 **Fully playable:**
-- Landing page, `/play` hub, `/lobby`, `/patch-notes`, `/tutorials` (+ written tutorials for Poker/Blackjack), `/leaderboards`, `/profile/[username]`, `/settings`, `/themes` (grid picker + "spin for theme" random button — not the drag wheel yet), `/collection`, `/career` (progress header only, no venue challenges yet).
+- Landing page, `/play` hub, `/lobby`, `/patch-notes`, `/tutorials` (+ written tutorials for Poker/Blackjack), `/leaderboards`, `/profile/[username]`, `/settings`, `/themes` (drag-to-spin wheel + grid picker + favorites, both write-through to the same equip/favorite state), `/collection` (now populated as soon as a player equips or favorites any theme), `/career` (progress header only, no venue challenges yet).
 - **Texas Hold'em**: full engine (blinds, betting rounds, side pots, all-ins, heads-up rules, dealer rotation) + hand evaluator, both with unit tests. Rule-based AI. Private rooms with join codes, AI seat-filling, realtime sync via Ably, one-click "Practice vs AI".
 - **Blackjack**: engine (hit/stand/double/split, dealer stands on soft 17, blackjack pays 3:2) + basic-strategy AI, built on the same rooms infrastructure. Practice mode is a solo 1-seat table by default.
 - Clerk auth with server-side profile sync (`src/lib/auth/current-user.ts`), Neon + Drizzle schema covering the full product surface (career, achievements, cosmetics, challenges, notifications — most of these tables are provisioned but not yet populated/used by UI).
 - Friends system (send/accept/decline/remove) and a notifications dropdown, both real CRUD against the DB.
+- Theme wheel (`src/app/themes/theme-wheel.tsx`) — pointer-drag rotation with spring-snap to the nearest of 12 segments, live center preview, Apply/Favorite/Random buttons. Favoriting or equipping a theme upserts a row into `player_cosmetics` (cosmetic id `table-theme-{id}`, seeded in `src/lib/db/seed.ts`), which is also what `/collection` reads — so themes are the one cosmetic category with a real, working unlock/favorite loop end to end.
 
 **Not yet built** (scoped out of this session, see "First version target" in the original brief):
 - Baccarat, Dou Dizhu, Old Maid — no engine, AI, or UI yet. `/baccarat`, `/doudizhu`, `/old-maid` routes don't exist; the `/play` and landing game cards show them as "Coming soon" and are disabled.
 - Career mode venues/challenges/boss characters, daily/weekly challenges, achievements unlocking — schema exists (`career_matches`, `challenges`, `achievements`, `player_achievements` tables), no server logic or UI wired up.
-- Cosmetics unlock flow — schema exists, nothing grants them yet (`/collection` will show an empty state for every real user).
-- Theme wheel (drag-to-spin circular picker) — `/themes` currently uses a grid + a "spin for theme" button that instantly applies a random unlocked theme. The literal draggable wheel UI described in the brief isn't built.
+- Cosmetics unlock flow beyond table themes — card backs, profile frames, etc. are seeded as rows but nothing grants or displays them as equippable yet.
+- The in-app "What's New" modal mentioned as shipped in the v0.1.0 patch notes was never actually built — that patch note entry was aspirational and wrong; corrected in the v0.2.0 entry's Known Issues rather than editing the old one.
 - Tournament/Sit & Go poker mode, spectator mode, reconnect-with-AI-takeover, table chat/emoji reactions, sound design, PWA icons beyond the favicon.
 - Elo/MMR — leaderboards use a simple `rating` int that nudges ±10-16 per hand/round; not true Elo.
 
@@ -53,13 +56,14 @@ See `src/app/` for the full tree. Notable ones: `/poker`, `/poker/[code]`, `/bla
 
 ## Deployment
 
-Not yet deployed. To ship:
-1. Create a Neon project, run `pnpm drizzle-kit push` (or generate+run a migration) against it, set `DATABASE_URL`.
-2. Create a Clerk app, set `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` / `CLERK_SECRET_KEY` (see `.env.example`). Keyless dev mode (auto-provisioned) works for local `next dev` only — don't rely on it in production.
-3. Create an Ably app (free tier), set `ABLY_API_KEY`. The app degrades gracefully to polling without it, but multiplayer feels much better with it.
-4. `vercel deploy`. No custom server/socket process needed — everything here is standard serverless routes + Ably for push.
-5. Seed data: `achievements`, `cosmetics`, and `challenges` tables exist but have no seed script yet (`/drizzle` only has the schema migration, not seed data) — needed before Career/Collection/Challenges features would show real content.
+**Live now.** Provisioned via CLI, not the dashboard — useful to know if something needs debugging:
+- Neon: created through Vercel's marketplace integration (`vercel integration add neon`), not `neonctl` directly — the Vercel org here is Vercel-managed, so `neonctl projects create` fails with "organization is managed by Vercel." The integration wrote `DATABASE_URL` (and a bunch of `POSTGRES_*`/`PG*` aliases) straight into Vercel's env vars for all three environments.
+- Clerk: created via `clerk apps create` + `clerk link` + `clerk env pull` (writes to `.env.local`), then `vercel env add` by hand to push `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY`/`CLERK_SECRET_KEY` into Vercel — `clerk env pull` does not push to Vercel itself.
+- Ably: no Vercel marketplace integration exists for it. Provisioned via `npx @ably/cli` (`accounts login --no-browser` → user approves a device code in their browser → `apps create` → `auth keys list` for the root key), then `vercel env add ABLY_API_KEY` by hand. This app landed on the same Ably account already used by the sound-clash project (`garywangsmes@gmail.com`), as a separate Ably "app" (id `lyyKsA`) — Ably apps, unlike Neon/Clerk, don't get their own top-level account per project.
+- Schema: `npx drizzle-kit push` against the live `DATABASE_URL` (pulled into `.env.local` by the Neon integration). Seed data: `npx tsx src/lib/db/seed.ts` (also needs `DATABASE_URL` in the environment — `dotenv/config` at the top of that file loads `.env.local` automatically when run locally).
+- Deploy: `vercel deploy --prod`.
+- **Real bug fixed along the way**: `pnpm-workspace.yaml`'s `allowBuilds` had literal placeholder text (`"set this to true or false"`) instead of real booleans for `bufferutil`/`core-js`/`utf-8-validate` (transitive deps of `ably`/`ws`). That's invalid in strict/CI mode and made `pnpm install` hard-fail on Vercel even though it worked locally — fixed by setting real `true`/`false` values.
 
 ## If you're picking this up next
 
-Highest-leverage next steps, roughly in order: (1) Blackjack multiplayer bet-sync window, (2) Baccarat (simplest remaining engine — no betting rounds, just third-card rules), (3) career venues/challenges wired to real XP thresholds, (4) Dou Dizhu (biggest remaining engine — combination parser/validator), (5) Old Maid, (6) theme wheel UI, (7) achievements/cosmetics unlock triggers, (8) table chat.
+Highest-leverage next steps, roughly in order: (1) Blackjack multiplayer bet-sync window, (2) Baccarat (simplest remaining engine — no betting rounds, just third-card rules), (3) career venues/challenges wired to real XP thresholds, (4) Dou Dizhu (biggest remaining engine — combination parser/validator), (5) Old Maid, (6) achievements/cosmetics unlock triggers beyond table themes, (7) table chat, (8) the "What's New" first-login modal (referenced in patch notes, never built).

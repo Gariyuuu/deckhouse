@@ -9,6 +9,30 @@ export interface PatchNoteEntry {
  */
 export const PATCH_NOTES: PatchNoteEntry[] = [
   {
+    version: "0.2.0",
+    date: "2026-08-07",
+    categories: {
+      New: [
+        "Theme wheel — drag to spin the circular picker, live preview snaps to the nearest theme on release",
+        "Favorite themes — mark any table theme as a favorite from the wheel or the grid; favorites persist and show up in your Collection",
+        "Deckhouse is live in production, backed by a real Neon database, Clerk auth, and Ably realtime multiplayer",
+      ],
+      Improved: [
+        "Equipping a theme now also unlocks it into your Collection automatically",
+      ],
+      Fixed: [
+        "A malformed pnpm build-approval setting was breaking installs in production — fixed",
+      ],
+      Balance: [],
+      UI: [],
+      "Known Issues": [
+        "The in-app 'What's New' modal mentioned in v0.1.0 hasn't actually been built yet",
+        "Baccarat, Dou Dizhu, and Old Maid are still not playable",
+        "Career mode, achievements, and daily challenges are still not wired up",
+      ],
+    },
+  },
+  {
     version: "0.1.0",
     date: "2026-08-07",
     categories: {

@@ -4,7 +4,7 @@
 
 Deckhouse is a social, browser-based multiplayer card game hub — Texas Hold'em, Blackjack, Baccarat, Dou Dizhu, and Old Maid — with real-time multiplayer, rule-based AI opponents, and a shared profile/progression system. It's a social game platform, not a casino: every chip, token, and cosmetic is fictional and cannot be bought with or redeemed for real money.
 
-> **Status:** early but genuinely playable. Texas Hold'em and Blackjack are fully implemented (engine, AI, private rooms, realtime sync). Baccarat, Dou Dizhu, and Old Maid are not built yet. See [`PROJECT_CONTEXT.md`](./PROJECT_CONTEXT.md) for the full picture of what's done vs. planned.
+> **Status:** live at [deckhouse-three.vercel.app](https://deckhouse-three.vercel.app). Texas Hold'em and Blackjack are fully implemented (engine, AI, private rooms, realtime sync) and running against a real Neon database, Clerk app, and Ably app. Baccarat, Dou Dizhu, and Old Maid are not built yet. See [`PROJECT_CONTEXT.md`](./PROJECT_CONTEXT.md) for the full picture of what's done vs. planned.
 
 ## Games
 
@@ -90,18 +90,20 @@ Note: building locally requires *some* value for `DATABASE_URL` (it doesn't need
 
 ## Deployment
 
-Target platform is Vercel. No persistent socket server is required — realtime uses Ably instead. Steps:
+Live at **https://deckhouse-three.vercel.app**, deployed on Vercel with a real Neon database, Clerk app, and Ably app. No persistent socket server is required — realtime uses Ably instead. To deploy your own instance:
 
-1. Create a Neon project and run `npx drizzle-kit push` against it.
+1. Create a Neon project and run `npx drizzle-kit push` against it (or use Vercel's Neon marketplace integration — `vercel integration add neon` — which provisions the DB and writes `DATABASE_URL` into your Vercel env automatically).
 2. Create a Clerk application and add its keys as environment variables.
 3. Create an Ably application (free tier is enough) and add `ABLY_API_KEY`.
-4. `vercel deploy` (or connect the repo in the Vercel dashboard).
-5. Seed data for achievements/cosmetics/challenges isn't scripted yet — those features will show empty states until that's added.
+4. `vercel deploy --prod` (or connect the repo in the Vercel dashboard).
+5. `npx tsx src/lib/db/seed.ts` (with `DATABASE_URL` set) to seed achievements/cosmetics; the `challenges` table has no seed data yet.
+
+See `PROJECT_CONTEXT.md`'s Deployment section for the exact CLI commands used to provision this instance, including a couple of gotchas (a Vercel-managed Neon org rejects direct `neonctl` project creation; a malformed `pnpm-workspace.yaml` build-approval setting broke `pnpm install` in Vercel's CI specifically).
 
 ## Known limitations
 
-See the "Known simplifications" and "Not yet built" sections of [`PROJECT_CONTEXT.md`](./PROJECT_CONTEXT.md) for the full list — highlights: Baccarat/Dou Dizhu/Old Maid don't exist yet, career mode only tracks XP/level (no venues or challenges yet), the theme picker is a grid rather than the drag-to-spin wheel, and there's no table chat or sound yet.
+See the "Known simplifications" and "Not yet built" sections of [`PROJECT_CONTEXT.md`](./PROJECT_CONTEXT.md) for the full list — highlights: Baccarat/Dou Dizhu/Old Maid don't exist yet, career mode only tracks XP/level (no venues or challenges yet), cosmetics unlock/favorite is only wired up for table themes so far, and there's no table chat or sound yet.
 
 ## Roadmap
 
-Roughly in priority order: Blackjack multiplayer bet-sync, Baccarat, career venues/challenges, Dou Dizhu, Old Maid, theme wheel UI, achievements/cosmetics unlock triggers, table chat.
+Roughly in priority order: Blackjack multiplayer bet-sync, Baccarat, career venues/challenges, Dou Dizhu, Old Maid, achievements/cosmetics unlock triggers beyond table themes, table chat, the "What's New" first-login modal.
