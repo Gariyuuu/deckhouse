@@ -1,0 +1,63 @@
+import "server-only";
+import { auth, currentUser as clerkCurrentUser } from "@clerk/nextjs/server";
+import { eq } from "drizzle-orm";
+import { db } from "@/lib/db/client";
+import { users } from "@/lib/db/schema";
+
+/**
+ * Gets (and lazily creates) the Deckhouse profile row for the signed-in Clerk user.
+ * This is the ONLY place a profile row should be created — never trust a userId
+ * or profile payload sent from the client.
+ */
+export async function getOrCreateProfile() {
+  const { userId: clerkId } = await auth();
+  if (!clerkId) return null;
+
+  const existing = await db.query.users.findFirst({
+    where: eq(users.clerkId, clerkId),
+  });
+  if (existing) return existing;
+
+  const clerkUser = await clerkCurrentUser();
+  if (!clerkUser) return null;
+
+  const baseUsername =
+    clerkUser.username ??
+    clerkUser.emailAddresses[0]?.emailAddress.split("@")[0] ??
+    `player${clerkId.slice(-6)}`;
+
+  const username = await ensureUniqueUsername(baseUsername);
+
+  const [created] = await db
+    .insert(users)
+    .values({
+      clerkId,
+      username,
+      displayName: clerkUser.firstName ?? username,
+      avatarUrl: clerkUser.imageUrl,
+    })
+    .onConflictDoNothing({ target: users.clerkId })
+    .returning();
+
+  if (created) return created;
+
+  // Lost a race with a concurrent request creating the same row.
+  return db.query.users.findFirst({ where: eq(users.clerkId, clerkId) });
+}
+
+async function ensureUniqueUsername(base: string): Promise<string> {
+  const sanitized = base.toLowerCase().replace(/[^a-z0-9_]/g, "").slice(0, 20) || "player";
+  let candidate = sanitized;
+  let suffix = 0;
+  while (await db.query.users.findFirst({ where: eq(users.username, candidate) })) {
+    suffix += 1;
+    candidate = `${sanitized}${suffix}`;
+  }
+  return candidate;
+}
+
+export async function requireProfile() {
+  const profile = await getOrCreateProfile();
+  if (!profile) throw new Error("Not authenticated");
+  return profile;
+}
