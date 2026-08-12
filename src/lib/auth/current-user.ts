@@ -2,7 +2,7 @@ import "server-only";
 import { cache } from "react";
 import { auth, currentUser as clerkCurrentUser } from "@clerk/nextjs/server";
 import { eq } from "drizzle-orm";
-import { db } from "@/lib/db/client";
+import { db, safeQuery } from "@/lib/db/client";
 import { users } from "@/lib/db/schema";
 
 /**
@@ -13,41 +13,48 @@ import { users } from "@/lib/db/schema";
  * Wrapped in React's `cache()` so the root layout and any page/component that
  * also calls this within the same request (e.g. Navbar) share one DB round-trip
  * instead of each re-querying.
+ *
+ * The whole lookup-or-create flow is wrapped in `safeQuery`: every page that
+ * calls this already treats a `null` return as "not signed in" and redirects
+ * to /sign-in, so on a Neon hiccup that's the safe fallback -- it degrades to
+ * a sign-in redirect instead of a 500 crash.
  */
 export const getOrCreateProfile = cache(async () => {
   const { userId: clerkId } = await auth();
   if (!clerkId) return null;
 
-  const existing = await db.query.users.findFirst({
-    where: eq(users.clerkId, clerkId),
-  });
-  if (existing) return existing;
+  return safeQuery(async () => {
+    const existing = await db.query.users.findFirst({
+      where: eq(users.clerkId, clerkId),
+    });
+    if (existing) return existing;
 
-  const clerkUser = await clerkCurrentUser();
-  if (!clerkUser) return null;
+    const clerkUser = await clerkCurrentUser();
+    if (!clerkUser) return null;
 
-  const baseUsername =
-    clerkUser.username ??
-    clerkUser.emailAddresses[0]?.emailAddress.split("@")[0] ??
-    `player${clerkId.slice(-6)}`;
+    const baseUsername =
+      clerkUser.username ??
+      clerkUser.emailAddresses[0]?.emailAddress.split("@")[0] ??
+      `player${clerkId.slice(-6)}`;
 
-  const username = await ensureUniqueUsername(baseUsername);
+    const username = await ensureUniqueUsername(baseUsername);
 
-  const [created] = await db
-    .insert(users)
-    .values({
-      clerkId,
-      username,
-      displayName: clerkUser.firstName ?? username,
-      avatarUrl: clerkUser.imageUrl,
-    })
-    .onConflictDoNothing({ target: users.clerkId })
-    .returning();
+    const [created] = await db
+      .insert(users)
+      .values({
+        clerkId,
+        username,
+        displayName: clerkUser.firstName ?? username,
+        avatarUrl: clerkUser.imageUrl,
+      })
+      .onConflictDoNothing({ target: users.clerkId })
+      .returning();
 
-  if (created) return created;
+    if (created) return created;
 
-  // Lost a race with a concurrent request creating the same row.
-  return db.query.users.findFirst({ where: eq(users.clerkId, clerkId) });
+    // Lost a race with a concurrent request creating the same row.
+    return db.query.users.findFirst({ where: eq(users.clerkId, clerkId) });
+  }, null);
 });
 
 async function ensureUniqueUsername(base: string): Promise<string> {

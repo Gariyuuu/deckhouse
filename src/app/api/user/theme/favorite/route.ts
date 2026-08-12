@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { and, eq, like } from "drizzle-orm";
 import { z } from "zod";
 import { requireProfile } from "@/lib/auth/current-user";
-import { db } from "@/lib/db/client";
+import { db, safeQuery } from "@/lib/db/client";
 import { playerCosmetics } from "@/lib/db/schema";
 import { TABLE_THEMES } from "@/lib/themes/table-themes";
 import { tableThemeCosmeticId, themeIdFromCosmeticId } from "@/lib/themes/theme-cosmetics";
@@ -13,10 +13,14 @@ const bodySchema = z.object({
 
 export async function GET() {
   const profile = await requireProfile();
-  const rows = await db
-    .select({ cosmeticId: playerCosmetics.cosmeticId })
-    .from(playerCosmetics)
-    .where(and(eq(playerCosmetics.userId, profile.id), eq(playerCosmetics.isFavorite, true), like(playerCosmetics.cosmeticId, "table-theme-%")));
+  const rows = await safeQuery(
+    () =>
+      db
+        .select({ cosmeticId: playerCosmetics.cosmeticId })
+        .from(playerCosmetics)
+        .where(and(eq(playerCosmetics.userId, profile.id), eq(playerCosmetics.isFavorite, true), like(playerCosmetics.cosmeticId, "table-theme-%"))),
+    [],
+  );
 
   const themeIds = rows.map((r) => themeIdFromCosmeticId(r.cosmeticId)).filter((id): id is string => id !== null);
   return NextResponse.json({ favoriteThemeIds: themeIds });

@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 import { redirect } from "next/navigation";
 import { getOrCreateProfile } from "@/lib/auth/current-user";
-import { db } from "@/lib/db/client";
+import { db, safeQuery } from "@/lib/db/client";
 import { cosmetics, playerCosmetics } from "@/lib/db/schema";
 import { Badge } from "@/components/ui/badge";
 
@@ -9,16 +9,20 @@ export default async function CollectionPage() {
   const profile = await getOrCreateProfile();
   if (!profile) redirect("/sign-in");
 
-  const unlocked = await db
-    .select({
-      id: cosmetics.id,
-      name: cosmetics.name,
-      type: cosmetics.type,
-      rarity: cosmetics.rarity,
-    })
-    .from(playerCosmetics)
-    .innerJoin(cosmetics, eq(cosmetics.id, playerCosmetics.cosmeticId))
-    .where(eq(playerCosmetics.userId, profile.id));
+  const unlocked = await safeQuery(
+    () =>
+      db
+        .select({
+          id: cosmetics.id,
+          name: cosmetics.name,
+          type: cosmetics.type,
+          rarity: cosmetics.rarity,
+        })
+        .from(playerCosmetics)
+        .innerJoin(cosmetics, eq(cosmetics.id, playerCosmetics.cosmeticId))
+        .where(eq(playerCosmetics.userId, profile.id)),
+    [],
+  );
 
   return (
     <div className="mx-auto w-full max-w-3xl px-4 py-12">

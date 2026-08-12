@@ -1,7 +1,7 @@
 import { and, eq, like } from "drizzle-orm";
 import { redirect } from "next/navigation";
 import { getOrCreateProfile } from "@/lib/auth/current-user";
-import { db } from "@/lib/db/client";
+import { db, safeQuery } from "@/lib/db/client";
 import { playerCosmetics } from "@/lib/db/schema";
 import { themeIdFromCosmeticId } from "@/lib/themes/theme-cosmetics";
 import { ThemesClient } from "./themes-client";
@@ -11,16 +11,20 @@ export default async function ThemesPage() {
   const profile = await getOrCreateProfile();
   if (!profile) redirect("/sign-in");
 
-  const favoriteRows = await db
-    .select({ cosmeticId: playerCosmetics.cosmeticId })
-    .from(playerCosmetics)
-    .where(
-      and(
-        eq(playerCosmetics.userId, profile.id),
-        eq(playerCosmetics.isFavorite, true),
-        like(playerCosmetics.cosmeticId, "table-theme-%")
-      )
-    );
+  const favoriteRows = await safeQuery(
+    () =>
+      db
+        .select({ cosmeticId: playerCosmetics.cosmeticId })
+        .from(playerCosmetics)
+        .where(
+          and(
+            eq(playerCosmetics.userId, profile.id),
+            eq(playerCosmetics.isFavorite, true),
+            like(playerCosmetics.cosmeticId, "table-theme-%")
+          )
+        ),
+    [],
+  );
   const favoriteThemeIds = favoriteRows
     .map((r) => themeIdFromCosmeticId(r.cosmeticId))
     .filter((id): id is string => id !== null);

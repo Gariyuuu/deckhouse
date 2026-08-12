@@ -2,40 +2,48 @@ import { desc, eq } from "drizzle-orm";
 import Link from "next/link";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { db } from "@/lib/db/client";
+import { db, safeQuery } from "@/lib/db/client";
 import { playerGameStats, users, type GameId } from "@/lib/db/schema";
 import { GAMES } from "@/lib/games/registry";
 
 async function getBoard(game: GameId) {
-  return db
-    .select({
-      username: users.username,
-      displayName: users.displayName,
-      avatarUrl: users.avatarUrl,
-      level: users.level,
-      wins: playerGameStats.wins,
-      gamesPlayed: playerGameStats.gamesPlayed,
-      rating: playerGameStats.rating,
-    })
-    .from(playerGameStats)
-    .innerJoin(users, eq(users.id, playerGameStats.userId))
-    .where(eq(playerGameStats.game, game))
-    .orderBy(desc(playerGameStats.rating))
-    .limit(50);
+  return safeQuery(
+    () =>
+      db
+        .select({
+          username: users.username,
+          displayName: users.displayName,
+          avatarUrl: users.avatarUrl,
+          level: users.level,
+          wins: playerGameStats.wins,
+          gamesPlayed: playerGameStats.gamesPlayed,
+          rating: playerGameStats.rating,
+        })
+        .from(playerGameStats)
+        .innerJoin(users, eq(users.id, playerGameStats.userId))
+        .where(eq(playerGameStats.game, game))
+        .orderBy(desc(playerGameStats.rating))
+        .limit(50),
+    [],
+  );
 }
 
 async function getXpBoard() {
-  return db
-    .select({
-      username: users.username,
-      displayName: users.displayName,
-      avatarUrl: users.avatarUrl,
-      level: users.level,
-      xp: users.xp,
-    })
-    .from(users)
-    .orderBy(desc(users.xp))
-    .limit(50);
+  return safeQuery(
+    () =>
+      db
+        .select({
+          username: users.username,
+          displayName: users.displayName,
+          avatarUrl: users.avatarUrl,
+          level: users.level,
+          xp: users.xp,
+        })
+        .from(users)
+        .orderBy(desc(users.xp))
+        .limit(50),
+    [],
+  );
 }
 
 export default async function LeaderboardsPage() {

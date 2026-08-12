@@ -2,7 +2,7 @@ import { eq } from "drizzle-orm";
 import { notFound, redirect } from "next/navigation";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
-import { db } from "@/lib/db/client";
+import { db, safeQuery } from "@/lib/db/client";
 import { playerGameStats, users } from "@/lib/db/schema";
 import { getOrCreateProfile } from "@/lib/auth/current-user";
 import { GAMES } from "@/lib/games/registry";
@@ -16,13 +16,16 @@ export default async function ProfilePage(props: PageProps<"/profile/[username]"
     redirect(`/profile/${me.username}`);
   }
 
-  const profile = await db.query.users.findFirst({ where: eq(users.username, username) });
+  const profile = await safeQuery(
+    () => db.query.users.findFirst({ where: eq(users.username, username) }),
+    undefined,
+  );
   if (!profile) notFound();
 
-  const stats = await db
-    .select()
-    .from(playerGameStats)
-    .where(eq(playerGameStats.userId, profile.id));
+  const stats = await safeQuery(
+    () => db.select().from(playerGameStats).where(eq(playerGameStats.userId, profile.id)),
+    [],
+  );
 
   const statsByGame = Object.fromEntries(stats.map((s) => [s.game, s]));
   const totalGames = stats.reduce((sum, s) => sum + s.gamesPlayed, 0);
