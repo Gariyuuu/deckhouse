@@ -26,13 +26,30 @@ const spaceGrotesk = Space_Grotesk({
   subsets: ["latin"],
 });
 
+const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "https://deckhouse-three.vercel.app";
+const TITLE = "Deckhouse — Your table. Your friends. Every game.";
+const DESCRIPTION =
+  "A social multiplayer card game hub — Texas Hold'em, Blackjack, Baccarat, Dou Dizhu, and Old Maid. Play with friends or AI, no real money involved.";
+
 export const metadata: Metadata = {
+  metadataBase: new URL(SITE_URL),
   title: {
-    default: "Deckhouse — Your table. Your friends. Every game.",
+    default: TITLE,
     template: "%s · Deckhouse",
   },
-  description:
-    "A social multiplayer card game hub — Texas Hold'em, Blackjack, Baccarat, Dou Dizhu, and Old Maid. Play with friends or AI, no real money involved.",
+  description: DESCRIPTION,
+  openGraph: {
+    type: "website",
+    url: SITE_URL,
+    siteName: "Deckhouse",
+    title: TITLE,
+    description: DESCRIPTION,
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: TITLE,
+    description: DESCRIPTION,
+  },
   icons: {
     icon: "/favicon.svg",
   },
