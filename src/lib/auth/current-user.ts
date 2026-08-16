@@ -3,7 +3,7 @@ import { cache } from "react";
 import { auth, currentUser as clerkCurrentUser } from "@clerk/nextjs/server";
 import { eq } from "drizzle-orm";
 import { db, safeQuery } from "@/lib/db/client";
-import { users } from "@/lib/db/schema";
+import { settings, users } from "@/lib/db/schema";
 
 /**
  * Gets (and lazily creates) the Deckhouse profile row for the signed-in Clerk user.
@@ -67,6 +67,20 @@ async function ensureUniqueUsername(base: string): Promise<string> {
   }
   return candidate;
 }
+
+/**
+ * The "Reduced motion" accessibility setting, read once per request and shared
+ * across the root layout (feeds MotionSettingsProvider). Layers on top of, never
+ * replaces, the OS-level `prefers-reduced-motion` preference -- this only ever
+ * ADDS suppression when true; when false, OS/browser preference still applies
+ * via MotionConfig's `reducedMotion="user"` mode.
+ */
+export const getReducedMotionSetting = cache(async (profileId: string) => {
+  return safeQuery(async () => {
+    const row = await db.query.settings.findFirst({ where: eq(settings.userId, profileId) });
+    return row?.reducedMotion ?? false;
+  }, false);
+});
 
 export async function requireProfile() {
   const profile = await getOrCreateProfile();

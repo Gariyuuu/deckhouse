@@ -9,6 +9,27 @@ export interface PatchNoteEntry {
  */
 export const PATCH_NOTES: PatchNoteEntry[] = [
   {
+    version: "0.3.2",
+    date: "2026-08-15",
+    categories: {
+      New: [
+        "Loading states for tables, the friends panel, and live realtime connections now show an animated status indicator alongside the existing text",
+      ],
+      Improved: [
+        "Blackjack/Poker/Push result badges now stamp in with a quick settle animation",
+        "The poker winner announcement gets a subtle neon glow treatment",
+        "Your token balance now counts up/down smoothly instead of snapping to the new number",
+        "The invite-link copy button's icon now morphs between Copy and Check instead of swapping instantly",
+      ],
+      Fixed: [
+        "\"Reduced motion\" in Settings was stored but never actually suppressed any animation — it's now wired up app-wide, and layers on top of (never replaces) your OS-level reduced-motion preference",
+      ],
+      Balance: [],
+      UI: [],
+      "Known Issues": [],
+    },
+  },
+  {
     version: "0.3.1",
     date: "2026-08-07",
     categories: {

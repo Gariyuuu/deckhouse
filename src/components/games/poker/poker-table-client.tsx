@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
+import { ThinkingOrb } from "thinking-orbs";
 import { Button } from "@/components/ui/button";
 import { PokerTable } from "@/components/games/poker/poker-table";
 import { ActionBar } from "@/components/games/poker/action-bar";
@@ -55,7 +56,7 @@ export function PokerTableClient({ code, viewerId }: { code: string; viewerId: s
     void refresh();
   }, [refresh]);
 
-  useRoomChannel(room?.status === "in_progress" ? code : null, refresh);
+  const channelStatus = useRoomChannel(room?.status === "in_progress" ? code : null, refresh);
 
   // Fallback polling in case Ably isn't configured (or between waiting-room updates).
   useEffect(() => {
@@ -133,7 +134,12 @@ export function PokerTableClient({ code, viewerId }: { code: string; viewerId: s
   }
 
   if (loading || !room) {
-    return <div className="py-24 text-center text-muted-foreground">Loading table…</div>;
+    return (
+      <div className="flex flex-col items-center gap-3 py-24 text-center text-muted-foreground">
+        <ThinkingOrb state="working" size={20} aria-label="Loading table" />
+        <span>Loading table…</span>
+      </div>
+    );
   }
 
   const isMember = members.some((m) => m.userId === viewerId);
@@ -159,6 +165,12 @@ export function PokerTableClient({ code, viewerId }: { code: string; viewerId: s
 
   return (
     <div className="mx-auto max-w-4xl px-4 py-8">
+      {channelStatus === "connecting" && (
+        <div className="mb-2 flex items-center justify-center gap-2 text-xs text-muted-foreground">
+          <ThinkingOrb state="connecting" size={20} aria-label="Connecting live updates" />
+          <span>Connecting live updates…</span>
+        </div>
+      )}
       <PokerTable state={state} themeId={room.theme} />
 
       {state.currentSeat !== null && (
@@ -169,7 +181,9 @@ export function PokerTableClient({ code, viewerId }: { code: string; viewerId: s
         <div className="mt-4 flex flex-col items-center gap-3 rounded-xl border border-border bg-card p-6 text-center">
           {state.winners.map((w) => (
             <p key={w.seat} className="font-medium">
-              {state.players[w.seat].displayName} wins {w.amount.toLocaleString()}
+              <span className="fx-neon">
+                {state.players[w.seat].displayName} wins {w.amount.toLocaleString()}
+              </span>
               {w.handName ? ` with ${w.handName}` : ""}
             </p>
           ))}

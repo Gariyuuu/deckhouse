@@ -143,3 +143,87 @@
     background: var(--brand-gradient);
   }
 }
+
+/* CSS Text Effects (text-effects.colorion.co, MIT) — remapped to Deckhouse's own
+   --primary/--accent tokens via the --ink custom-property fallback chain instead of
+   the catalogue's hardcoded hex defaults. .fx-stamp is a hand-scaled variant fitted
+   to an inline result badge rather than the catalogue's 26px headline original (which
+   also, in its raw form, loops forever and ends each cycle at opacity:0 -- exactly the
+   invisible-but-present landmine the reduced-motion guard above warns about). Both
+   effects below end their animation in a fully-visible state, so the blanket rule's
+   forced `animation-iteration-count: 1` degrades them to a frozen, still-legible frame. */
+.fx-stamp {
+  animation: fx-stamp-in 0.45s cubic-bezier(0.22, 1.4, 0.36, 1) both;
+}
+@keyframes fx-stamp-in {
+  0% {
+    transform: rotate(-8deg) scale(1.8);
+    opacity: 0;
+  }
+  60% {
+    transform: rotate(-8deg) scale(0.94);
+    opacity: 1;
+  }
+  80% {
+    transform: rotate(-8deg) scale(1.05);
+  }
+  100% {
+    transform: rotate(0deg) scale(1);
+    opacity: 1;
+  }
+}
+
+.fx-neon {
+  color: var(--ink, var(--primary));
+  animation: fx-neon 3.2s linear infinite;
+}
+@keyframes fx-neon {
+  0%,
+  18%,
+  21%,
+  24%,
+  100% {
+    opacity: 1;
+    text-shadow:
+      0 0 4px var(--ink, var(--primary)),
+      0 0 11px var(--ink-2, var(--accent)),
+      0 0 24px var(--ink-2, var(--accent)),
+      0 0 48px var(--ink-2, var(--accent));
+  }
+  19%,
+  22%,
+  62% {
+    opacity: 0.35;
+    text-shadow: none;
+  }
+  63%,
+  64.5% {
+    opacity: 0.6;
+    text-shadow: 0 0 4px var(--ink-2, var(--accent));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  /* Loading affordances and status indicators are exempt: reduced motion means
+     less vestibular trigger, not less feedback. A blanket kill fast-forwards
+     any animation to its final keyframe rather than cancelling it, so anything
+     ending in opacity:0/visibility:hidden would otherwise resolve to an
+     invisible-but-present element sitting over the page. */
+  .motion-allow,
+  .motion-allow *,
+  .motion-allow::before,
+  .motion-allow::after {
+    animation-duration: revert !important;
+    animation-iteration-count: revert !important;
+    transition-duration: revert !important;
+  }
+}
