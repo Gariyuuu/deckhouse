@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { Users, UserPlus, Check, X, Loader2 } from "lucide-react";
+import { ThinkingOrb } from "thinking-orbs";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -111,7 +112,12 @@ export function FriendsPanel() {
         </div>
 
         <ScrollArea className="flex-1 px-4">
-          {loading && <p className="py-6 text-center text-sm text-muted-foreground">Loading…</p>}
+          {loading && (
+            <div className="flex flex-col items-center gap-2 py-6 text-center text-sm text-muted-foreground">
+              <ThinkingOrb state="working" size={20} aria-label="Loading friends" />
+              <span>Loading…</span>
+            </div>
+          )}
 
           {!loading && incoming.length > 0 && (
             <div className="mb-4">

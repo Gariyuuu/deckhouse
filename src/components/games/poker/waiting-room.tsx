@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { AnimatePresence, motion } from "framer-motion";
 import { Bot, Copy, Play, Check } from "lucide-react";
 import { toast } from "sonner";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -61,8 +62,32 @@ export function WaitingRoom({
           <Badge variant="secondary" className="font-mono text-base tracking-widest">
             {code}
           </Badge>
-          <Button size="icon" variant="ghost" onClick={copyLink}>
-            {copied ? <Check className="size-4" /> : <Copy className="size-4" />}
+          <Button size="icon" variant="ghost" onClick={copyLink} className="overflow-hidden">
+            <AnimatePresence mode="wait" initial={false}>
+              {copied ? (
+                <motion.span
+                  key="check"
+                  initial={{ scale: 0.5, opacity: 0, rotate: -45 }}
+                  animate={{ scale: 1, opacity: 1, rotate: 0 }}
+                  exit={{ scale: 0.5, opacity: 0, rotate: 45 }}
+                  transition={{ type: "spring", stiffness: 260, damping: 26 }}
+                  className="flex"
+                >
+                  <Check className="size-4" />
+                </motion.span>
+              ) : (
+                <motion.span
+                  key="copy"
+                  initial={{ scale: 0.5, opacity: 0, rotate: 45 }}
+                  animate={{ scale: 1, opacity: 1, rotate: 0 }}
+                  exit={{ scale: 0.5, opacity: 0, rotate: -45 }}
+                  transition={{ type: "spring", stiffness: 260, damping: 26 }}
+                  className="flex"
+                >
+                  <Copy className="size-4" />
+                </motion.span>
+              )}
+            </AnimatePresence>
           </Button>
         </div>
       </div>

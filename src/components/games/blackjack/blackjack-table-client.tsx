@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { Bot } from "lucide-react";
+import { ThinkingOrb } from "thinking-orbs";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -51,7 +52,7 @@ export function BlackjackTableClient({ code, theme }: { code: string; viewerId: 
     void refresh();
   }, [refresh]);
 
-  useRoomChannel(code, refresh);
+  const channelStatus = useRoomChannel(code, refresh);
 
   useEffect(() => {
     const interval = setInterval(() => void refresh(), 4000);
@@ -97,7 +98,12 @@ export function BlackjackTableClient({ code, theme }: { code: string; viewerId: 
   }
 
   if (loading || !state) {
-    return <div className="py-24 text-center text-muted-foreground">Loading table…</div>;
+    return (
+      <div className="flex flex-col items-center gap-3 py-24 text-center text-muted-foreground">
+        <ThinkingOrb state="working" size={20} aria-label="Loading table" />
+        <span>Loading table…</span>
+      </div>
+    );
   }
 
   const viewer = state.viewerSeat !== null ? state.players[state.viewerSeat] : null;
@@ -118,6 +124,12 @@ export function BlackjackTableClient({ code, theme }: { code: string; viewerId: 
 
   return (
     <div className="mx-auto max-w-2xl px-4 py-8">
+      {channelStatus === "connecting" && (
+        <div className="mb-2 flex items-center justify-center gap-2 text-xs text-muted-foreground">
+          <ThinkingOrb state="connecting" size={20} aria-label="Connecting live updates" />
+          <span>Connecting live updates…</span>
+        </div>
+      )}
       <div className={cn("rounded-3xl bg-gradient-to-br p-6 shadow-2xl", tableTheme.feltGradient)}>
         <div className="mb-8 flex flex-col items-center gap-2">
           <span className="text-xs font-semibold uppercase tracking-wide text-white/70">Dealer</span>

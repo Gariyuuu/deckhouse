@@ -1,7 +1,32 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import { animate, useReducedMotion } from "framer-motion";
 import { Coins } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 export function CoinBadge({ tokens, className }: { tokens: number; className?: string }) {
+  const reduceMotion = useReducedMotion();
+  const [display, setDisplay] = useState(tokens);
+  const prevTokens = useRef(tokens);
+
+  useEffect(() => {
+    if (prevTokens.current === tokens) return;
+    if (reduceMotion) {
+      setDisplay(tokens);
+      prevTokens.current = tokens;
+      return;
+    }
+    const controls = animate(prevTokens.current, tokens, {
+      type: "spring",
+      stiffness: 260,
+      damping: 26,
+      onUpdate: (v) => setDisplay(Math.round(v)),
+    });
+    prevTokens.current = tokens;
+    return () => controls.stop();
+  }, [tokens, reduceMotion]);
+
   return (
     <div
       className={cn(
@@ -11,7 +36,7 @@ export function CoinBadge({ tokens, className }: { tokens: number; className?: s
       title="Tokens — fictional currency, cannot be purchased or redeemed for cash"
     >
       <Coins className="size-4 text-amber-400" />
-      {tokens.toLocaleString()}
+      {display.toLocaleString()}
     </div>
   );
 }

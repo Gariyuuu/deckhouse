@@ -27,7 +27,7 @@ export function HandDisplay({ hand, active }: { hand: BlackjackHand; active: boo
         {hand.result && (
           <Badge
             variant={hand.result === "lose" ? "destructive" : "secondary"}
-            className="h-4 px-1 text-[9px]"
+            className="fx-stamp h-4 px-1 text-[9px]"
           >
             {RESULT_LABEL[hand.result]}
           </Badge>

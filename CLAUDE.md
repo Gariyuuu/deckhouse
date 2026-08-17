@@ -31,7 +31,7 @@ Deckhouse is a social, browser-based multiplayer card-game hub (Next.js 16 + Cle
 
 ## Known noisy-but-harmless states
 
-- `npx eslint .` currently reports 4 pre-existing warnings (react-hooks/set-state-in-effect in `poker-table-client.tsx`, `turn-timer.tsx`, `friends-panel.tsx`) — 0 errors. Verified clean at time of writing (2026-08-07); don't treat these as newly-introduced unless the count changes.
+- `npx eslint .` currently reports 6 pre-existing warnings (react-hooks/set-state-in-effect in `poker-table-client.tsx`, `blackjack-table-client.tsx`, `turn-timer.tsx`, `friends-panel.tsx`, `coin-badge.tsx`, `use-room-channel.ts`) — 0 errors. Count grew from 4 to 6 during the 2026-08-15 motion-polish pass (new `useRoomChannel` status tracking + `CoinBadge` count-up both sync external/animated state from an effect, the same accepted shape as the pre-existing ones). Don't treat these as newly-introduced unless the count changes again.
 - `npx vitest run` reports a Vite config warning about CommonJS/ESM in `vitest.config.ts` — cosmetic, not a failure.
 
 ## Don't touch without review

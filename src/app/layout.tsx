@@ -5,9 +5,10 @@ import { shadcn } from "@clerk/ui/themes";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { Toaster } from "@/components/ui/sonner";
 import { ThemeProvider } from "@/components/theme-provider";
+import { MotionSettingsProvider } from "@/components/providers/motion-settings-provider";
 import { Navbar } from "@/components/layout/navbar";
 import { MobileNav } from "@/components/layout/mobile-nav";
-import { getOrCreateProfile } from "@/lib/auth/current-user";
+import { getOrCreateProfile, getReducedMotionSetting } from "@/lib/auth/current-user";
 import { resolvePersonalBackdropUrl } from "@/lib/themes/backdrop";
 import "./globals.css";
 
@@ -65,6 +66,7 @@ export const viewport: Viewport = {
 export default async function RootLayout({ children }: LayoutProps<"/">) {
   const profile = await getOrCreateProfile();
   const backdropUrl = profile ? resolvePersonalBackdropUrl(profile) : null;
+  const reducedMotionSetting = profile ? await getReducedMotionSetting(profile.id) : false;
 
   return (
     <html
@@ -95,12 +97,14 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
             enableSystem
             disableTransitionOnChange
           >
-            <TooltipProvider>
-              <Navbar />
-              <main className="flex flex-1 flex-col pb-16 md:pb-0">{children}</main>
-              <MobileNav />
-              <Toaster />
-            </TooltipProvider>
+            <MotionSettingsProvider reducedMotionSetting={reducedMotionSetting}>
+              <TooltipProvider>
+                <Navbar />
+                <main className="flex flex-1 flex-col pb-16 md:pb-0">{children}</main>
+                <MobileNav />
+                <Toaster />
+              </TooltipProvider>
+            </MotionSettingsProvider>
           </ThemeProvider>
         </ClerkProvider>
       </body>
