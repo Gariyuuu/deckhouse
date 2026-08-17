@@ -21,3 +21,49 @@ At some point in this history the app was also deployed live to Vercel (`deckhou
 - Output: expanded `CLAUDE.md`, created `PROJECT_STATE.md`, `TASKS.md`, `HANDOFF.md`, `SESSION_LOG.md` (this file), `CHANGELOG.md`, `ARCHITECTURE.md`, `FEATURES.md`, `DATABASE.md`, `SECURITY.md`, `DEPLOYMENT.md`, `TESTING.md`, `DECISIONS.md`, `FILE_MAP.md`, `ROADMAP.md`, `UI_SYSTEM.md`.
 - No application code was changed this session.
 - Ending state: see `PROJECT_STATE.md` for exact stopping point. Committed as a single scoped `docs:` commit, not pushed (per instruction — pushing is left to the user's discretion).
+
+## 2026-08-17 — Onboard sync (repo-memory batch sweep)
+
+- **Account/agent**: Claude (repo-memory skill, onboard mode) — part of a 5-repo batch
+  documentation sweep, no prior conversation with this repo.
+- **Goal**: verify the existing 17-file (well, 16 — `API_REFERENCE.md` was missing)
+  memory system against current repo state. `CLAUDE.md` had been partially updated on
+  2026-08-16 for the motion-polish pass; every other doc was still dated 2026-08-07,
+  despite 5 more commits having landed since then.
+- **Files inspected**: `git log --pretty=format` (10 commits), `git diff --stat
+  31cf1c5..4d1b6f7 -- . ':!*.md'` (27 non-doc files changed), the diff content of
+  `src/lib/db/client.ts`, `src/app/robots.ts`, `src/app/sitemap.ts`,
+  `content/patch-notes/index.ts` (full file), `package.json` (version), `src/app/api/`
+  route tree (`find`), `.env.example`, `.vercel/project.json`, `gh repo view` (visibility).
+- **Files changed**: `PROJECT_STATE.md`, `TASKS.md`, `HANDOFF.md`, `DEPLOYMENT.md`,
+  `CLAUDE.md`, `ARCHITECTURE.md`, `FILE_MAP.md`, `FEATURES.md`, `DATABASE.md`,
+  `SECURITY.md`, `CHANGELOG.md`, `SESSION_LOG.md` (this entry), `.env.example` (added
+  `NEXT_PUBLIC_SITE_URL`). Created `API_REFERENCE.md` (was missing). `README.md`,
+  `PROJECT_CONTEXT.md`, `UI_SYSTEM.md`, `ROADMAP.md`, `DECISIONS.md`, `TESTING.md` were
+  read and found still accurate — left unchanged.
+- **Commands run**: `npx tsc --noEmit` (exit 0), `npx eslint .` (0 errors, 6 warnings,
+  matches `CLAUDE.md`'s documented count), `npx vitest run` (40/40 passing),
+  `DATABASE_URL=<fake> npx next build` (succeeds, confirmed the 4 new SEO routes in the
+  route table), `curl` against `https://deckhouse-three.vercel.app` (HTTP 200),
+  `git fetch origin` + `git rev-list --left-right --count` (0 ahead / 0 behind),
+  `gh repo view Gariyuuu/deckhouse` (confirmed public).
+- **Tests run**: `npx vitest run` — 4 files, 40 tests, all passing (same as
+  2026-08-07's count — no new tests added by the 5 intervening commits).
+- **Results**: all checks clean. Confirmed 5 real, undocumented-in-most-files commits:
+  `a0cc29e` (safeQuery DB-fallback helper, widely adopted including auth's own profile
+  lookup), `2756be4`/`5c3cc05` (SEO metadata/OG images/robots/sitemap, new
+  `NEXT_PUBLIC_SITE_URL` env var), `99bbd24`/`4d1b6f7` (motion polish, v0.3.2, fixed a
+  real bug where "reduced motion" was stored but never enforced).
+- **Decisions made**: none architectural — corrections only. Added `API_REFERENCE.md`
+  at doc-specs' standard level of detail (route table + grouped auth/rate-limit/error
+  notes), explicitly flagging that per-route request/response shapes weren't
+  individually re-read from every handler this session.
+- **Problems found**: none new. `NEXT_PUBLIC_SITE_URL` had shipped in code without a
+  matching `.env.example` entry — fixed. No secrets found in any file touched.
+- **Work completed**: full doc set re-synced with current code and git state;
+  `verify_docs.py` re-run and issues fixed (see report); memory files committed.
+- **Work remaining**: same backlog as before (`TASKS.md`) — none of the 5 intervening
+  commits touched gameplay, so Blackjack's bet-sync window and Baccarat remain the
+  highest-leverage next items.
+- **Recommended next action**: same as the 2026-08-07 session's conclusion — Blackjack
+  multiplayer bet-sync window, then Baccarat as the simplest unbuilt engine.

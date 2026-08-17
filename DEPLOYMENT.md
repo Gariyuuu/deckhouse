@@ -4,10 +4,17 @@ How to deploy, and current deploy status. Verified this session.
 
 ## Current status: LIVE and pushed
 
-- **Live URL**: `https://deckhouse-three.vercel.app` — verified responding HTTP 200 this session (`curl -s -o /dev/null -w "%{http_code}" https://deckhouse-three.vercel.app`).
-- **Git**: `main` is identical to `origin/main` (verified via `git fetch origin` + `git rev-list --left-right --count main...origin/main` → `0	0`). **The repo is fully pushed to GitHub** (`github.com/Gariyuuu/deckhouse`).
-- This directly contradicts older external notes describing this project as "committed locally but not pushed/deployed" — that description is **stale as of this session**. Re-verify at the start of any new session (`git status`, `git fetch origin`, and re-check the live URL) since state can change between sessions.
+- **Live URL**: `https://deckhouse-three.vercel.app` — re-verified responding HTTP 200
+  on 2026-08-17 (`curl -s -o /dev/null -w "%{http_code}" https://deckhouse-three.vercel.app`).
+  Independently corroborated by the new `src/app/robots.ts`/`src/app/sitemap.ts` (commit
+  `2756be4`), which both hardcode this exact URL as their `NEXT_PUBLIC_SITE_URL` fallback.
+- **Git**: `main` is identical to `origin/main` (re-verified 2026-08-17 via `git fetch origin` + `git rev-list --left-right --count main...origin/main` → `0	0`). **The repo is fully pushed to GitHub** (`github.com/Gariyuuu/deckhouse`, public).
+- This directly contradicts older external notes describing this project as "committed locally but not pushed/deployed" — that description was already stale as of 2026-08-07 and remains stale as of 2026-08-17. Re-verify at the start of any new session (`git status`, `git fetch origin`, and re-check the live URL) since state can change between sessions.
 - Backing services are real, not dev/keyless placeholders: a real Neon Postgres database, a real Clerk application, a real Ably application, and a Vercel Blob store.
+- **New (2026-08-13, commit `2756be4`)**: `NEXT_PUBLIC_SITE_URL` — client-exposed, not
+  secret, used only by the new OG-image/`src/app/robots.ts`/`src/app/sitemap.ts` routes. Optional; falls
+  back to the live URL above if unset. Added to `.env.example` in the 2026-08-17 doc sync
+  (the code shipped it without a matching `.env.example` entry — now caught up).
 
 ## Vercel project
 
@@ -19,7 +26,7 @@ How to deploy, and current deploy status. Verified this session.
 - **Neon**: provisioned via Vercel's marketplace integration (`vercel integration add neon`), *not* `neonctl` directly — `neonctl projects create` reportedly fails on this Vercel org with "organization is managed by Vercel." The integration wrote `DATABASE_URL` and various `POSTGRES_*`/`PG*` aliases directly into Vercel env vars for all three environments (preview/production/development).
 - **Clerk**: provisioned via `clerk apps create` + `clerk link` + `clerk env pull` (writes to `.env.local`), then keys pushed to Vercel by hand via `vercel env add` (`clerk env pull` does not push to Vercel itself).
 - **Ably**: no Vercel marketplace integration exists for Ably. Provisioned via `npx @ably/cli` (`accounts login --no-browser` → device-code approval in browser → `apps create` → `auth keys list`), then `vercel env add ABLY_API_KEY` by hand. Landed on the same Ably account already used by the separate `sound-clash` project (`garywangsmes@gmail.com`), as its own distinct Ably "app" (id `lyyKsA` per `PROJECT_CONTEXT.md`).
-- **Vercel Blob** (custom background uploads): `vercel blob create-store <name> --access public --yes` — auto-links to the project, writes `BLOB_READ_WRITE_TOKEN` into Vercel env (all three environments) and `.env.local` locally. Public access is intentional — uploaded backgrounds are used directly as CSS `background-image` URLs client-side.
+- **Vercel Blob** (custom background uploads): `vercel blob create-store STORE_NAME --access public --yes` — auto-links to the project, writes `BLOB_READ_WRITE_TOKEN` into Vercel env (all three environments) and `.env.local` locally. Public access is intentional — uploaded backgrounds are used directly as CSS `background-image` URLs client-side.
 
 ## Schema / seed deployment
 
@@ -32,7 +39,7 @@ How to deploy, and current deploy status. Verified this session.
 1. Create a Neon project, run `npx drizzle-kit push` against it (or use `vercel integration add neon`).
 2. Create a Clerk application, add its keys as env vars.
 3. Create an Ably application (free tier sufficient), add `ABLY_API_KEY`.
-4. Create a Vercel Blob store (`vercel blob create-store <name> --access public --yes`).
+4. Create a Vercel Blob store (`vercel blob create-store STORE_NAME --access public --yes`).
 5. `vercel deploy --prod` (or connect the repo via the Vercel dashboard).
 6. `npx tsx src/lib/db/seed.ts` (with `DATABASE_URL` set) to seed achievements/cosmetics.
 7. `node scripts/generate-backgrounds.mjs` regenerates the 12 theme backdrop PNGs if palettes/patterns ever change — already committed, so this step is optional for a fresh deploy.

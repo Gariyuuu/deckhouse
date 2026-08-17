@@ -49,7 +49,7 @@ Verified this session: succeeds. Requires *some* `DATABASE_URL` value (unreachab
 
 ## Coverage gaps (things with no automated test found)
 
-- No tests found for: AI decision logic (`src/lib/ai/poker-ai.ts`, `src/lib/ai/blackjack-ai.ts`), `table-service.ts` files (DB/Ably/AI-turn-loop glue), API routes, `redact.ts` files, rooms logic (`src/lib/rooms/rooms.ts`), auth (`current-user.ts`), rate limiting, or any React component. Testing is currently scoped entirely to the pure game-engine layer (`src/lib/games/*/engine.ts`, `hand-evaluator.ts`) and shared card utilities — consistent with the architectural principle that engines are the one deterministic, framework-free layer worth unit testing in isolation (see `CLAUDE.md`/`ARCHITECTURE.md`).
+- No tests found for: AI decision logic (`src/lib/ai/poker-ai.ts`, `src/lib/ai/blackjack-ai.ts`), `<game>/table-service.ts` files (DB/Ably/AI-turn-loop glue), API routes, `<game>/redact.ts` files, rooms logic (`src/lib/rooms/rooms.ts`), auth (`src/lib/auth/current-user.ts`), rate limiting, or any React component. Testing is currently scoped entirely to the pure game-engine layer (`src/lib/games/*/engine.ts`, `src/lib/games/poker/hand-evaluator.ts`) and shared card utilities — consistent with the architectural principle that engines are the one deterministic, framework-free layer worth unit testing in isolation (see `CLAUDE.md`/`ARCHITECTURE.md`).
 - No end-to-end/integration test tooling (Playwright, Cypress, etc.) found configured in the repo.
 - No CI workflow (`.github/workflows/`) found — tests/lint/typecheck/build are run manually, not automated on push/PR. Confirm this hasn't changed before assuming it's still true.
 

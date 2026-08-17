@@ -2,13 +2,27 @@
 
 Schema and data model. Source of truth: `src/lib/db/schema.ts` (326 lines, read in full this session). Client: `src/lib/db/client.ts` (uses `drizzle-orm/neon-http`, requires `DATABASE_URL`). Migrations: Drizzle Kit, one migration so far (`drizzle/0000_romantic_ezekiel_stane.sql`).
 
+**Added 2026-08-11 (commit `a0cc29e`)**: `src/lib/db/client.ts` also exports
+`safeQuery<T>(fn, fallback)` — wraps a *read* query so a Neon hiccup (quota, dropped
+connection) degrades to a caller-supplied fallback instead of throwing an uncaught 500,
+logging the failure server-side. Explicitly documented in its own comment as read-only —
+never wrap a write (insert/update/delete) with it, since a failed mutation must still
+surface to the caller. [Verified via `grep -rn "safeQuery("`] Adopted fairly widely as
+of 2026-08-17: `src/lib/auth/current-user.ts` (both profile-lookup functions — so a Neon
+hiccup during auth now degrades gracefully instead of taking down every page),
+`src/app/settings/page.tsx` + `src/app/api/user/settings/route.ts`, `src/app/collection/page.tsx`,
+`profile/[username]/page.tsx` + its `src/app/opengraph-image.tsx`, `src/app/api/user/theme/favorite/route.ts`,
+`src/app/api/notifications/route.ts`, `src/app/leaderboards/page.tsx`, `src/app/themes/page.tsx`. Writes
+(room/game mutations, friend actions, etc.) are not wrapped, consistent with the helper's
+read-only contract.
+
 ## Engine & tooling
 
 - Neon Postgres (serverless), Drizzle ORM `0.45.2`, `@neondatabase/serverless` `1.1.0`.
 - `npx drizzle-kit generate` / `npx drizzle-kit push` (config: `drizzle.config.ts`). Per `README.md`, the project currently uses `drizzle-kit push` directly against the live DB rather than a generate+migrate workflow — a proper migration workflow is noted as "recommended once this ships past prototyping."
 - Seed script: `src/lib/db/seed.ts`, run via `npx tsx src/lib/db/seed.ts` (needs `DATABASE_URL`; loads `.env.local` automatically via `dotenv/config` when run locally). Per `README.md`, seeds achievements/cosmetics; **the `challenges` table has no seed data yet**.
 
-## Tables (all verified present in `schema.ts`)
+## Tables (all verified present in `src/lib/db/schema.ts`)
 
 - **`users`** — Clerk-linked profile: `clerkId` (unique), `username` (unique), `displayName`, `avatarUrl`, `bio`, `favoriteGame`, `level`, `xp`, `tokens` (default 500, fictional currency), `careerDivision`/`careerTier`, `equippedCardBack`/`equippedTableTheme`/`equippedProfileFrame`, `customBackgroundUrl`/`useCustomBackground`, `language`, `onboardedAt`, timestamps.
 - **`friendships`** — symmetric-pair table (`userAId`, `userBId`), unique pair index.
@@ -34,7 +48,7 @@ Schema and data model. Source of truth: `src/lib/db/schema.ts` (326 lines, read 
 
 ## `GameId` enum
 
-`["poker", "blackjack", "baccarat", "doudizhu", "old-maid"]` — exported from `schema.ts` as `GAME_IDS`/`GameId`. Note this enum already includes the three unbuilt games; several tables (`gameRooms.game`, `matches.game`, `playerGameStats.game`, etc.) are typed against all five even though only two have working engines. This is intentional forward-provisioning, not a bug.
+`["poker", "blackjack", "baccarat", "doudizhu", "old-maid"]` — exported from `src/lib/db/schema.ts` as `GAME_IDS`/`GameId`. Note this enum already includes the three unbuilt games; several tables (`gameRooms.game`, `matches.game`, `playerGameStats.game`, etc.) are typed against all five even though only two have working engines. This is intentional forward-provisioning, not a bug.
 
 ## Design notes worth knowing
 

@@ -28,15 +28,15 @@ System design for Deckhouse. Verified against source; the deep narrative version
 
 ## Game engine architecture
 
-- Each game lives under `src/lib/games/<game>/` with the shape: `types.ts`, `engine.ts`, `redact.ts`, `persistence.ts`, `table-service.ts` (verified present for `poker` and `blackjack`; `poker` additionally has `hand-evaluator.ts` and `pots.ts`). `baccarat`, `doudizhu`, `old-maid` directories exist but are **empty** (0 files) — scaffolded in intent (via `src/lib/games/registry.ts`) but not implemented.
+- Each game lives under `src/lib/games/<game>/` with the shape: `<game>/types.ts`, `<game>/engine.ts`, `<game>/redact.ts`, `<game>/persistence.ts`, `<game>/table-service.ts` (verified present for `poker` and `blackjack`; `poker` additionally has `src/lib/games/poker/hand-evaluator.ts` and `src/lib/games/poker/pots.ts`). `baccarat`, `doudizhu`, `old-maid` directories exist but are **empty** (0 files) — scaffolded in intent (via `src/lib/games/registry.ts`) but not implemented.
 - **Engines are pure reducers**: `(state, action) -> newState`, throwing a typed `*RuleError` (e.g. presumably `PokerRuleError`, `BlackjackRuleError`) on illegal moves. No DB, no network, no wall-clock-dependent rules inside the engine — this is exactly what the unit tests in `/tests` exercise directly.
-- **Redaction**: `redact.ts` per game strips the deck and any hole cards the requesting viewer (`viewerSeat`) shouldn't see. Every state-fetching API route runs the engine state through this before returning JSON.
-- **`table-service.ts`** is the only layer that touches the DB, Ably, and the AI turn loop — it's what API routes call, not the engine directly.
+- **Redaction**: `<game>/redact.ts` per game strips the deck and any hole cards the requesting viewer (`viewerSeat`) shouldn't see. Every state-fetching API route runs the engine state through this before returning JSON.
+- **`<game>/table-service.ts`** is the only layer that touches the DB, Ably, and the AI turn loop — it's what API routes call, not the engine directly.
 - **Registry**: `src/lib/games/registry.ts` is the single source of truth for game metadata (name, route, player count, difficulty, `status: "live" | "coming-soon"`) used to render `/play` and the landing page's game cards.
 
 ## Persistence model
 
-- **Live/in-progress game state**: one row per active room-game in `live_game_states` (`src/lib/db/schema.ts`), keyed by `roomId`, storing the full engine state as `jsonb`, with an `integer` `version` column for optimistic concurrency. `table-service.ts` save functions do `UPDATE ... WHERE version = expectedVersion`; 0 rows affected → `StateConflictError` → HTTP 409.
+- **Live/in-progress game state**: one row per active room-game in `live_game_states` (`src/lib/db/schema.ts`), keyed by `roomId`, storing the full engine state as `jsonb`, with an `integer` `version` column for optimistic concurrency. `<game>/table-service.ts` save functions do `UPDATE ... WHERE version = expectedVersion`; 0 rows affected → `StateConflictError` → HTTP 409.
 - **Permanent results**: separate from live state — `matches`, `match_players`, `player_game_stats` persist finished-game outcomes for stats/leaderboards. The live-state row is scratch space, not history.
 - **Rooms are game-agnostic**: `game_rooms` + `room_members` work identically regardless of which game is played; `/join/[code]` resolves the room's `game` column and redirects to `/{game}/{code}`.
 
@@ -53,7 +53,26 @@ System design for Deckhouse. Verified against source; the deep narrative version
 - `src/lib/ai/poker-ai.ts`: hand-strength heuristic (simplified Chen-formula preflop, hand-category-based postflop) blended with persona traits.
 - `src/lib/ai/blackjack-ai.ts`: basic strategy.
 - `src/lib/ai/personas.ts`: 10 named personas (Ace, Mika, Jun, Luna, Cipher, Rex, The Rock, The Professor, Wildcard, Penny) with traits/dialogue, currently wired into Poker/Blackjack only (`preferredGame` field anticipates future games).
-- AI turns resolve synchronously server-side within the same request that triggers them (`runAiTurns` loop in each `table-service.ts`) — no artificial server-side delay.
+- AI turns resolve synchronously server-side within the same request that triggers them (`runAiTurns` loop in each `<game>/table-service.ts`) — no artificial server-side delay.
+
+## SEO surface (added commit `2756be4`, 2026-08-13)
+
+`src/app/opengraph-image.tsx` and `src/app/profile/[username]/opengraph-image.tsx`
+(per-profile OG image, generated via `next/og`'s `ImageResponse`, reads `safeQuery`-wrapped
+profile/stats data), `src/app/robots.ts` (disallows game/social/settings routes —
+`/career`, `/collection`, `/lobby`, `/themes`, `/settings`, `/poker`, `/blackjack`,
+`/join/`, etc. — only the public marketing/informational surface is indexable), and
+`src/app/sitemap.ts`. All read `NEXT_PUBLIC_SITE_URL` (client-exposed, not secret),
+falling back to `https://deckhouse-three.vercel.app`. Confirmed present in
+`next build`'s route table (`○ /opengraph-image`, `○ /robots.txt`, `○ /sitemap.xml`,
+`ƒ /profile/[username]/opengraph-image`).
+
+## Read-path resilience (added commit `a0cc29e`, 2026-08-11)
+
+`safeQuery<T>(fn, fallback)` (`src/lib/db/client.ts`) wraps read queries so a transient
+Neon error degrades to a fallback value instead of an uncaught 500. Adopted across most
+read-heavy pages/routes, including both functions in `src/lib/auth/current-user.ts` —
+see `DATABASE.md` for the full call-site list. Writes are never wrapped (by design).
 
 ## Directory map
 

@@ -2,6 +2,27 @@
 
 Task tracking for Deckhouse. Reconstructed from `PROJECT_CONTEXT.md`'s "If you're picking this up next" list, `README.md`'s roadmap section, and verified code state. No formal issue tracker exists — this file is it.
 
+## Current task
+
+### `T-001` — Blackjack multiplayer bet-sync window
+
+- **Status**: not started (no work in progress — the repo is at a clean, deployed,
+  fully-passing resting point as of the 2026-08-17 sync; this is simply the top of the
+  "Queued / backlog" list below, given a stable ID so `CLAUDE.md`/`PROJECT_STATE.md`/
+  `HANDOFF.md` can reference it consistently).
+- **Priority**: highest in the queue, per `PROJECT_CONTEXT.md`'s own "if you're picking
+  this up next" ordering.
+- **Objective**: currently the first human bet triggers `startRound` for the whole
+  table; other un-bet human seats sit out that round. Needs a short "everyone ready"
+  window before starting the round, for real multi-human tables.
+- **Relevant files**: `src/lib/games/blackjack/table-service.ts`,
+  `src/app/api/rooms/[code]/blackjack/bet/route.ts`,
+  `src/components/games/blackjack/blackjack-table-client.tsx`.
+- **Acceptance criteria**: a multi-human blackjack table waits for all connected human
+  seats to bet (or a timeout) before dealing, instead of starting on the first bet.
+- **Verification**: `npx vitest run` (add/extend blackjack engine tests if the state
+  machine changes), manual multi-tab smoke test.
+
 ## Completed (verified in code/tests)
 
 - [x] Core platform scaffold: Next.js 16 App Router, Tailwind v4, shadcn/ui, Clerk auth, Neon+Drizzle, Ably realtime (`fba322f`).
@@ -13,8 +34,11 @@ Task tracking for Deckhouse. Reconstructed from `PROJECT_CONTEXT.md`'s "If you'r
 - [x] Real PNG theme backdrops (procedurally generated, `scripts/generate-backgrounds.mjs`) + custom background upload via Vercel Blob (`c0c9f11`).
 - [x] Site-wide backdrop application (was previously scoped to game tables only) (`f62b684`).
 - [x] `pnpm-workspace.yaml` build-approval placeholder bug fixed (`a371b40`).
-- [x] Live deployment to Vercel with real Neon/Clerk/Ably (per `PROJECT_CONTEXT.md`, confirmed live via HTTP 200 check this session).
-- [x] 17-file canonical documentation set (this session, 2026-08-07).
+- [x] Live deployment to Vercel with real Neon/Clerk/Ably (per `PROJECT_CONTEXT.md`, confirmed live via HTTP 200 check, re-confirmed 2026-08-17).
+- [x] 17-file canonical documentation set (2026-08-07 session; API_REFERENCE.md added 2026-08-17 — was the one file missing from that original 17).
+- [x] `safeQuery()` read-path DB fallback helper, `src/lib/db/client.ts` (`a0cc29e`, 2026-08-11).
+- [x] SEO surface: OG images (`/opengraph-image`, `/profile/[username]/opengraph-image`), `src/app/robots.ts`, `src/app/sitemap.ts`, richer `<head>` metadata (`2756be4`/`5c3cc05`, 2026-08-13/14).
+- [x] Motion polish pass: loading-state indicators, result-stamp animations, working "reduced motion" setting (`99bbd24`, 2026-08-15, shipped as v0.3.2).
 
 ## Queued / backlog (not started, in the priority order stated in `PROJECT_CONTEXT.md`)
 

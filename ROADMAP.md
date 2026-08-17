@@ -5,9 +5,9 @@ Future direction. Items are ordered per `PROJECT_CONTEXT.md`'s own "If you're pi
 ## Near-term (stated priority order)
 
 1. **Blackjack multiplayer bet-sync window** — replace the current "first bet triggers the round for everyone" behavior with a short "everyone ready" window so real multi-human tables work properly, not just solo practice.
-2. **Baccarat** — smallest remaining engine to build (no betting rounds, just Player/Banker/Tie bets and third-card draw rules). `src/lib/games/baccarat/` and `src/app/baccarat/` are currently empty; `registry.ts` already has metadata (route `/baccarat`, difficulty "Easy") ready for a real engine to slot in.
+2. **Baccarat** — smallest remaining engine to build (no betting rounds, just Player/Banker/Tie bets and third-card draw rules). `src/lib/games/baccarat/` and `src/app/baccarat/` are currently empty; `src/lib/games/registry.ts` already has metadata (route `/baccarat`, difficulty "Easy") ready for a real engine to slot in.
 3. **Career venues/challenges** — wire the already-provisioned `career_progress`/`career_matches`/`challenges`/`achievements` tables to real XP thresholds and UI; currently `/career` shows a progress header only.
-4. **Dou Dizhu (斗地主)** — largest remaining engine: needs a combination parser/validator for the Chinese climbing card game's bidding + play rules. `registry.ts` already lists it as 3-player, difficulty "Hard."
+4. **Dou Dizhu (斗地主)** — largest remaining engine: needs a combination parser/validator for the Chinese climbing card game's bidding + play rules. `src/lib/games/registry.ts` already lists it as 3-player, difficulty "Hard."
 5. **Old Maid** — smallest/simplest remaining game overall (2-6 players, difficulty "Easy"); left last likely because it's the least differentiated feature relative to effort.
 6. **Achievements/cosmetics unlock triggers beyond table themes** — card backs, profile frames, etc. are seeded rows with no grant/display logic; table themes are the only fully-working cosmetic loop today.
 7. **Table chat / emoji reactions** — no schema or code found yet.

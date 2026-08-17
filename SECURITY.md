@@ -11,7 +11,7 @@ Auth/secrets posture. Verified against source this session; no formal security a
 
 ## Authorization / data exposure
 
-- Game state redaction: every live-game-state API response passes through a per-game `redact.ts` before being returned, stripping the deck and other players' hidden cards based on `viewerSeat`. This is the app's primary "don't leak game secrets" control and is structurally enforced (state routes call it, not optional).
+- Game state redaction: every live-game-state API response passes through a per-game `<game>/redact.ts` before being returned, stripping the deck and other players' hidden cards based on `viewerSeat`. This is the app's primary "don't leak game secrets" control and is structurally enforced (state routes call it, not optional).
 - Realtime channel (Ably) carries only a content-free "something changed" ping — never game state itself — so hidden information can't leak via the pub/sub layer even if a token were misused. Ably tokens are scoped subscribe-only per room (`/api/realtime/token`).
 - No Postgres row-level security (RLS) found in the schema/migrations — access control is entirely application-layer (`requireProfile()` + explicit `userId` scoping in queries). If this DB is ever queried through a path that bypasses the app layer, there is no DB-level backstop.
 
@@ -27,6 +27,15 @@ Auth/secrets posture. Verified against source this session; no formal security a
 ## Room passwords
 
 - `gameRooms.passwordHash` column exists in the schema but **no code was found that sets, checks, or otherwise uses it** (grepped `passwordHash` across `src/` — only the schema definition matches). Private-room password protection is schema-provisioned but not implemented. Don't assume password-protected rooms work.
+
+## Client-exposed variables
+
+- `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` and the `NEXT_PUBLIC_CLERK_*` URL vars — Clerk's
+  own convention, publishable-by-design, not secrets.
+- `NEXT_PUBLIC_SITE_URL` (added commit `2756be4`, 2026-08-13) — the site's own canonical
+  URL, used only by the new OG-image/`src/app/robots.ts`/`src/app/sitemap.ts` routes. Not a secret.
+- No other `NEXT_PUBLIC_*` variable exists. `CLERK_SECRET_KEY`, `DATABASE_URL`,
+  `ABLY_API_KEY`, `BLOB_READ_WRITE_TOKEN` remain server-only.
 
 ## Secrets handling
 
