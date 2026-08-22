@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { motion, animate, useMotionValue } from "framer-motion";
 import { Check, Heart, Shuffle, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { useAppReducedMotion } from "@/components/providers/motion-settings-provider";
 import { cn } from "@/lib/utils";
 import { TABLE_THEMES, type TableTheme } from "@/lib/themes/table-themes";
 
@@ -31,6 +32,9 @@ export function ThemeWheel({
   onApply: (themeId: string) => void;
   onToggleFavorite: (themeId: string) => void;
 }) {
+  // Drag-settle and the random spin are imperative springs on a motion value, so
+  // MotionConfig does not reach them -- read the layered OS + in-app state directly.
+  const reduceMotion = useAppReducedMotion();
   const containerRef = useRef<HTMLDivElement>(null);
   const rotation = useMotionValue(
     -(Math.max(0, TABLE_THEMES.findIndex((t) => t.id === equippedThemeId)) * SEGMENT_ANGLE)
@@ -47,8 +51,12 @@ export function ThemeWheel({
   const settleToNearest = useCallback(() => {
     const current = rotation.get();
     const target = Math.round(current / SEGMENT_ANGLE) * SEGMENT_ANGLE;
+    if (reduceMotion) {
+      rotation.set(target);
+      return;
+    }
     animate(rotation, target, { type: "spring", stiffness: 260, damping: 26 });
-  }, [rotation]);
+  }, [rotation, reduceMotion]);
 
   function handlePointerDown(e: React.PointerEvent) {
     const rect = containerRef.current?.getBoundingClientRect();
@@ -82,6 +90,13 @@ export function ThemeWheel({
   function spinRandom() {
     const targetIndex = Math.floor(Math.random() * TABLE_THEMES.length);
     const currentIndex = indexAtTop(rotation.get());
+    if (reduceMotion) {
+      // Same destination, no flourish: settle straight onto the picked theme
+      // rather than travelling the extra full turns.
+      const steps = (targetIndex - currentIndex + TABLE_THEMES.length) % TABLE_THEMES.length;
+      rotation.set(rotation.get() - steps * SEGMENT_ANGLE);
+      return;
+    }
     // Always spin forward at least a couple full turns for a satisfying flourish.
     const forwardSteps =
       ((targetIndex - currentIndex + TABLE_THEMES.length) % TABLE_THEMES.length) + TABLE_THEMES.length * 3;

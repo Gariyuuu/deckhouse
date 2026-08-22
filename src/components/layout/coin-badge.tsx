@@ -1,12 +1,15 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { animate, useReducedMotion } from "framer-motion";
+import { animate } from "framer-motion";
 import { Coins } from "lucide-react";
+import { useAppReducedMotion } from "@/components/providers/motion-settings-provider";
 import { cn } from "@/lib/utils";
 
 export function CoinBadge({ tokens, className }: { tokens: number; className?: string }) {
-  const reduceMotion = useReducedMotion();
+  // The count-up is an imperative spring, so MotionConfig does not reach it --
+  // read the layered OS + in-app state directly.
+  const reduceMotion = useAppReducedMotion();
   const [display, setDisplay] = useState(tokens);
   const prevTokens = useRef(tokens);
 
