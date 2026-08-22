@@ -1,6 +1,13 @@
 "use client";
 
-import { MotionConfig } from "framer-motion";
+import { createContext, useContext } from "react";
+import { MotionConfig, useReducedMotion } from "framer-motion";
+
+/**
+ * The in-app "Reduced motion" setting, published so imperative animations can
+ * apply the same layering `MotionConfig` does for declarative ones.
+ */
+const ReducedMotionSettingContext = createContext(false);
 
 /**
  * Layers the in-app "Reduced motion" setting on top of the OS preference --
@@ -17,8 +24,25 @@ export function MotionSettingsProvider({
   children: React.ReactNode;
 }) {
   return (
-    <MotionConfig reducedMotion={reducedMotionSetting ? "always" : "user"}>
-      {children}
-    </MotionConfig>
+    <ReducedMotionSettingContext.Provider value={reducedMotionSetting}>
+      <MotionConfig reducedMotion={reducedMotionSetting ? "always" : "user"}>
+        {children}
+      </MotionConfig>
+    </ReducedMotionSettingContext.Provider>
   );
+}
+
+/**
+ * Reduced-motion state for *imperative* springs (`animate()`, `useMotionValue`).
+ *
+ * `MotionConfig` only governs declarative `motion.*` components -- an `animate()`
+ * call reads nothing from it, so those springs would otherwise run at full
+ * throw with the setting on. This reproduces the provider's layering: OS
+ * preference OR the in-app setting, so the setting can only ever add
+ * suppression, never override the OS.
+ */
+export function useAppReducedMotion(): boolean {
+  const setting = useContext(ReducedMotionSettingContext);
+  const osPrefersReduced = useReducedMotion();
+  return setting || osPrefersReduced === true;
 }
