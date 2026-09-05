@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { Bot, Copy, Play, Check } from "lucide-react";
+import { Bot, Check, Copy, Loader2, Play, UserPlus } from "lucide-react";
 import { toast } from "sonner";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
@@ -44,6 +44,7 @@ export function WaitingRoom({
 }) {
   const [copied, setCopied] = useState(false);
   const seats = Array.from({ length: maxPlayers }, (_, i) => members.find((m) => m.seat === i) ?? null);
+  const seated = members.filter((m) => !m.isSpectator).length;
 
   function copyLink() {
     const url = `${window.location.origin}/join/${code}`;
@@ -58,11 +59,12 @@ export function WaitingRoom({
     <div className="mx-auto max-w-lg py-12">
       <div className="mb-6 text-center">
         <h1 className="font-heading text-2xl font-bold">{name}</h1>
-        <div className="mt-2 flex items-center justify-center gap-2">
-          <Badge variant="secondary" className="font-mono text-base tracking-widest">
+        <p className="gl-phase mt-3">Table code</p>
+        <div className="mt-1 flex items-center justify-center gap-2">
+          <Badge variant="secondary" className="gl-num font-mono text-base tracking-widest">
             {code}
           </Badge>
-          <Button size="icon" variant="ghost" onClick={copyLink} className="overflow-hidden">
+          <Button size="icon" variant="ghost" onClick={copyLink} aria-label="Copy invite link" className="overflow-hidden">
             <AnimatePresence mode="wait" initial={false}>
               {copied ? (
                 <motion.span
@@ -92,27 +94,32 @@ export function WaitingRoom({
         </div>
       </div>
 
-      <div className="grid grid-cols-3 gap-3">
+      <p className="gl-phase mb-2 text-center">
+        Seats · <span className="gl-num">{seated}</span> of <span className="gl-num">{maxPlayers}</span>
+      </p>
+      <div className="gl-seats">
         {seats.map((member, i) => (
-          <div
-            key={i}
-            className="flex flex-col items-center gap-1.5 rounded-xl border border-border bg-card p-3"
-          >
+          /* The shared W4 seat: the whole card is dashed when the seat is open,
+             not just the avatar placeholder inside it. Dash vs solid is a
+             non-colour channel, so "who is missing" survives greyscale. */
+          <div key={i} className="gl-seat items-center bg-card p-3 text-center" data-seat={member ? "present" : "empty"}>
             {member ? (
               <>
                 <Avatar className="size-10">
                   <AvatarImage src={member.avatarUrl ?? undefined} />
                   <AvatarFallback>{(member.displayName ?? "AI")[0]}</AvatarFallback>
                 </Avatar>
-                <span className="flex items-center gap-1 truncate text-xs font-medium">
-                  {member.isAi && <Bot className="size-3" />}
-                  {member.displayName ?? "Bot"}
+                <span className="flex max-w-full items-center gap-1 text-xs font-medium">
+                  {member.isAi && <Bot className="size-3 shrink-0" aria-label="AI player" />}
+                  <span className="gl-seat-name text-xs">{member.displayName ?? "Bot"}</span>
                 </span>
               </>
             ) : (
               <>
-                <div className="size-10 rounded-full border-2 border-dashed border-border" />
-                <span className="text-xs text-muted-foreground">Open</span>
+                <div className="flex size-10 items-center justify-center rounded-full border-2 border-dashed border-border">
+                  <UserPlus className="size-4 text-muted-foreground" aria-hidden strokeWidth={1.75} />
+                </div>
+                <span className="gl-seat-name text-xs text-muted-foreground">Open</span>
               </>
             )}
           </div>
@@ -130,16 +137,25 @@ export function WaitingRoom({
             <Button variant="outline" onClick={onFillAi} disabled={busy}>
               <Bot className="size-4" /> Fill empty seats with AI
             </Button>
+            {/* The button was disabled below two players with no explanation —
+                the only clue was that it looked greyed out. It now names the
+                condition, which is also the answer to "why can't I start?". */}
             <Button
               className="bg-brand-gradient text-white hover:opacity-90"
               onClick={onStart}
-              disabled={busy || members.filter((m) => !m.isSpectator).length < 2}
+              disabled={busy || seated < 2}
             >
-              <Play className="size-4" /> Start game
+              <Play className="size-4" />
+              {seated < 2 ? "Need at least 2 players to start" : "Start game"}
             </Button>
           </>
         )}
-        {!isHost && <p className="text-center text-sm text-muted-foreground">Waiting for the host to start…</p>}
+        {!isHost && (
+          <p className="flex items-center justify-center gap-2 text-center text-sm text-muted-foreground">
+            <Loader2 className="size-3.5 animate-spin" aria-hidden />
+            Waiting for the host to start…
+          </p>
+        )}
       </div>
     </div>
   );

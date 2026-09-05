@@ -44,3 +44,39 @@ lucide-react, per `components.json`'s `iconLibrary` setting — use lucide icons
 ## Not verified this session
 
 Exact typography scale, spacing scale beyond the radius tokens, and whether a Storybook or component-preview tool exists (none was found in `package.json` dependencies — Storybook is **not** part of this stack, confirmed absent).
+
+## W4 game-loop layer (2026-09-05)
+
+Vendored at `src/app/design-system/game-loop.css` — **never edit in place**;
+re-vendor with `~/Projects/.design-system/tools/vendor_game_loop.sh . src/app/design-system`.
+Its tokens are bound to *semantic* tokens (`--primary`, `--destructive`,
+`--muted-foreground`, `--border`) in `:root`, so the `.dark` block re-tints the
+whole layer without restating a single game value. Verified in a browser in
+light **and** dark, at both motion settings.
+
+Blackjack is the one game in the portfolio with a genuine three-way result, so
+`--gl-draw` is load-bearing here: `push` maps to the draw grammar and takes the
+neutral muted foreground, because a push must not read as either a win or a
+loss at a glance.
+
+| surface | before | after |
+|---|---|---|
+| Poker hand-complete | listed winner rows only — you had to find your own display name to learn whether you won | states the outcome first (`You win the hand` / `You lose the hand` / `Split pot`), winner rows kept below as spectator detail |
+| Poker + Blackjack seat on turn | every seat got the same `ring-2 ring-primary`; your turn and an opponent's were identical | your turn takes the heavy ring + breathing badge, another seat's a flat neutral ring |
+| Turn timer | rendered whenever *any* seat was on the clock, unattributed — a red countdown with no owner | preceded by a `.gl-turn` badge naming whose turn it is |
+| Blackjack hand result | win / lose / push shared one `.fx-stamp` animation, and push and win shared a badge variant | three distinct motions; push takes the neutral outline |
+| Waiting-room seat | only the avatar placeholder was dashed | the whole `.gl-seat` card is dashed, with a seat count and a `UserPlus` glyph |
+| Start button | disabled below two players with no explanation | says "Need at least 2 players to start" |
+
+`.fx-neon` ran `3.2s linear infinite` on the poker winner line. Its keyframes
+drop the text to `opacity: .35` three times a cycle, and the hand-complete panel
+stays up until somebody deals — so the line naming the winner of the hand was
+unreadable about a third of the time, indefinitely. It now runs once on arrival
+and holds (`1.4s ... 1 both`; the 100% keyframe is already full steady glow).
+
+**Not verified live.** `/lobby` and `/poker/[code]` are Clerk-gated and a table
+needs a room row in Neon, so the loop was not walked end to end. What *was*
+verified in a browser: the layer's composition with this repo's tokens in both
+themes and both motion modes, against the real production CSS bundle. Note that
+deckhouse ships **two** CSS chunks and only one carries `globals.css` — a probe
+that links just the first will report every `.gl-*` rule as missing.

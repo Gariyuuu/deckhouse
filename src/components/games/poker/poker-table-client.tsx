@@ -173,24 +173,29 @@ export function PokerTableClient({ code, viewerId }: { code: string; viewerId: s
       )}
       <PokerTable state={state} themeId={room.theme} />
 
+      {/* The timer used to be an unattributed bar: it counted down whenever ANY
+          seat was on the clock, so a spectator (or a player waiting on someone
+          else) saw an urgent red countdown with no idea whose it was. It now
+          says whose turn it is, and only your own turn gets the breathing
+          badge. */}
       {state.currentSeat !== null && (
-        <TurnTimer expiresAt={state.turnExpiresAt} totalSeconds={state.turnTimerSeconds} onExpire={handleTimeout} />
+        <div className="mt-3 flex flex-col items-center gap-2">
+          <span className="gl-turn" data-turn={state.currentSeat === viewerSeat ? "you" : "them"}>
+            {state.currentSeat === viewerSeat
+              ? "Your turn"
+              : `${state.players[state.currentSeat]?.displayName ?? "Opponent"} to act`}
+          </span>
+          <TurnTimer expiresAt={state.turnExpiresAt} totalSeconds={state.turnTimerSeconds} onExpire={handleTimeout} />
+        </div>
       )}
 
       {state.phase === "hand-complete" ? (
-        <div className="mt-4 flex flex-col items-center gap-3 rounded-xl border border-border bg-card p-6 text-center">
-          {state.winners.map((w) => (
-            <p key={w.seat} className="font-medium">
-              <span className="fx-neon">
-                {state.players[w.seat].displayName} wins {w.amount.toLocaleString()}
-              </span>
-              {w.handName ? ` with ${w.handName}` : ""}
-            </p>
-          ))}
-          <Button className="bg-brand-gradient text-white hover:opacity-90" onClick={handleNextHand} disabled={busy}>
-            Next Hand
-          </Button>
-        </div>
+        <HandResult
+          state={state}
+          viewerSeat={viewerSeat}
+          busy={busy}
+          onNextHand={handleNextHand}
+        />
       ) : viewerSeat !== null ? (
         <div className="mt-4">
           <ActionBar state={state} viewerSeat={viewerSeat} onAction={handleAction} disabled={busy} />
@@ -202,6 +207,80 @@ export function PokerTableClient({ code, viewerId }: { code: string; viewerId: s
       <div className="mt-4">
         <GameLog entries={state.actionLog} />
       </div>
+    </div>
+  );
+}
+
+
+/**
+ * Hand result. The previous panel listed winner rows — "Nia wins 480 with Two
+ * Pair" — and nothing else, so a player had to find their own display name in
+ * the list to learn whether they had won. The outcome is now stated first, in
+ * the shared W4 grammar (win rises, lose settles, a split pot converges like a
+ * draw), with the winner rows kept below as the detail a spectator needs.
+ */
+function HandResult({
+  state,
+  viewerSeat,
+  busy,
+  onNextHand,
+}: {
+  state: RedactedPokerState;
+  viewerSeat: number | null;
+  busy: boolean;
+  onNextHand: () => void;
+}) {
+  const viewerWin = viewerSeat === null ? null : state.winners.find((w) => w.seat === viewerSeat) ?? null;
+  const isSpectator = viewerSeat === null;
+  const splitPot = state.winners.length > 1;
+
+  // A split pot is this game's draw: nobody lost the hand outright.
+  const outcome: "win" | "lose" | "draw" | null = isSpectator
+    ? null
+    : viewerWin
+      ? splitPot
+        ? "draw"
+        : "win"
+      : "lose";
+
+  const headline = isSpectator
+    ? "Hand complete"
+    : viewerWin
+      ? splitPot
+        ? "Split pot"
+        : "You win the hand"
+      : "You lose the hand";
+
+  return (
+    <div className="gl-outcome-card relative mt-4 flex flex-col items-center gap-3 overflow-hidden rounded-xl border border-border bg-card p-6 text-center">
+      {outcome === "win" && <span aria-hidden className="gl-burst" />}
+      <p className="gl-phase">Hand complete</p>
+      <h2
+        className="gl-outcome text-3xl"
+        data-outcome={outcome ?? undefined}
+        role="status"
+        aria-live="polite"
+      >
+        {headline}
+      </h2>
+      {viewerWin && (
+        <p className="gl-outcome-detail text-lg font-semibold text-emerald-500 dark:text-emerald-300">
+          +<span className="gl-num">{viewerWin.amount.toLocaleString()}</span>
+        </p>
+      )}
+      <div className="gl-outcome-detail flex flex-col gap-1 text-sm text-muted-foreground">
+        {state.winners.map((w) => (
+          <p key={w.seat}>
+            <span className={w.seat === viewerSeat ? "fx-neon font-semibold" : "font-medium text-foreground"}>
+              {state.players[w.seat].displayName} wins <span className="gl-num">{w.amount.toLocaleString()}</span>
+            </span>
+            {w.handName ? ` with ${w.handName}` : ""}
+          </p>
+        ))}
+      </div>
+      <Button className="bg-brand-gradient text-white hover:opacity-90" onClick={onNextHand} disabled={busy}>
+        Next Hand
+      </Button>
     </div>
   );
 }

@@ -1,5 +1,6 @@
 @import "tailwindcss";
 @import "./design-system/master.css";
+@import "./design-system/game-loop.css";
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 @import "@clerk/ui/themes/shadcn.css";
@@ -69,6 +70,21 @@
   --border: oklch(0.9 0.012 260);
   --input: oklch(0.602 0.015 260);
   --ring: oklch(0.52 0.21 293);
+
+  /* ---- W4 GAME-LOOP LAYER v1.0 · project tint --------------------------
+   * Bound to semantic tokens so the .dark block below re-tints the whole
+   * game-loop layer without restating a single game value.
+   * Blackjack has a real DRAW ("push"), so --gl-draw is load-bearing here
+   * and is deliberately the neutral muted foreground: a push must not read
+   * as either a win or a loss at a glance. */
+  --gl-win:  var(--primary);
+  --gl-lose: var(--destructive);
+  --gl-draw: var(--muted-foreground);
+  --gl-turn-you:  var(--primary);
+  --gl-turn-them: var(--muted-foreground);
+  --gl-outcome-ink: var(--primary-foreground);
+  --gl-seat-line: var(--border);
+
   --chart-1: oklch(0.62 0.19 293);
   --chart-2: oklch(0.7 0.15 195);
   --chart-3: oklch(0.75 0.16 60);
@@ -174,9 +190,15 @@
   }
 }
 
+/* Was `3.2s linear infinite`. The keyframes drop the text to opacity .35
+   three times per cycle, so the line naming the winner of the hand was
+   unreadable roughly a third of the time it was on screen — permanently, since
+   the poker hand-complete panel stays up until someone deals the next hand.
+   One pass on arrival, then hold: the 100% keyframe is already full steady
+   glow, so `1 both` rests correctly. */
 .fx-neon {
   color: var(--ink, var(--primary));
-  animation: fx-neon 3.2s linear infinite;
+  animation: fx-neon 1.4s linear 1 both;
 }
 @keyframes fx-neon {
   0%,

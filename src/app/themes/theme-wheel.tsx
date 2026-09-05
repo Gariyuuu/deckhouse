@@ -143,7 +143,7 @@ export function ThemeWheel({
           >
             <div className="absolute inset-0 bg-black/25" />
             {isEquipped && (
-              <span className="absolute -top-1.5 z-10 flex items-center gap-0.5 rounded-full bg-primary px-2 py-0.5 text-[9px] font-bold text-primary-foreground">
+              <span className="absolute -top-1.5 z-10 flex items-center gap-0.5 rounded-full bg-primary px-2 py-0.5 text-xs font-bold text-primary-foreground">
                 <Check className="size-2.5" /> EQUIPPED
               </span>
             )}
@@ -191,7 +191,7 @@ function WheelSpoke({ theme, index, highlighted }: { theme: TableTheme; index: n
         )}
         style={{ transform: `translate(-50%, -50%) rotate(${-angle}deg)` }}
       >
-        <span className={cn("text-[9px] font-bold leading-none", theme.accentText)}>
+        <span className={cn("text-xs font-bold leading-none", theme.accentText)}>
           {theme.name.split(" ")[0]}
         </span>
       </div>

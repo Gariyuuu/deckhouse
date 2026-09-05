@@ -28,7 +28,7 @@ export function MobileNav() {
             key={item.href}
             href={item.href}
             className={cn(
-              "flex flex-1 flex-col items-center gap-0.5 py-2 text-[11px] font-medium",
+              "flex flex-1 flex-col items-center gap-0.5 py-2 text-xs font-medium",
               active ? "text-primary" : "text-muted-foreground"
             )}
           >

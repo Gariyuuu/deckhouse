@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { Bot } from "lucide-react";
+import { Bot, Loader2 } from "lucide-react";
 import { ThinkingOrb } from "thinking-orbs";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
@@ -152,9 +152,13 @@ export function BlackjackTableClient({ code, theme }: { code: string; viewerId: 
             .map((p) => (
               <div
                 key={p.seat}
+                /* Same W4 turn distinction as poker: your turn takes the heavy
+                   ring, another seat's takes a flat neutral one. Both were the
+                   identical ring before. */
                 className={cn(
                   "flex flex-col items-center gap-1.5 rounded-xl p-2",
-                  p.seat === state.currentSeat && "ring-2 ring-primary"
+                  p.seat === state.currentSeat && p.seat === viewer?.seat && "gl-live bg-primary/15 ring-2 ring-primary",
+                  p.seat === state.currentSeat && p.seat !== viewer?.seat && "bg-white/10 ring-1 ring-white/60"
                 )}
               >
                 <Avatar className="size-9">
@@ -164,7 +168,7 @@ export function BlackjackTableClient({ code, theme }: { code: string; viewerId: 
                 <span className="flex items-center gap-1 text-xs font-medium text-white">
                   {p.isAi && <Bot className="size-3" />} {p.displayName}
                 </span>
-                <span className="text-[10px] text-emerald-300">{p.stack.toLocaleString()}</span>
+                <span className="gl-num text-xs text-emerald-300">{p.stack.toLocaleString()}</span>
                 <div className="flex gap-2">
                   {p.hands.map((h, i) => (
                     <HandDisplay key={i} hand={h} active={p.seat === state.currentSeat && i === p.activeHandIndex} />
@@ -176,7 +180,14 @@ export function BlackjackTableClient({ code, theme }: { code: string; viewerId: 
       </div>
 
       {state.currentSeat !== null && (
-        <TurnTimer expiresAt={state.turnExpiresAt} totalSeconds={state.turnTimerSeconds} onExpire={handleTimeout} />
+        <div className="mt-3 flex flex-col items-center gap-2">
+          <span className="gl-turn" data-turn={state.currentSeat === viewer?.seat ? "you" : "them"}>
+            {state.currentSeat === viewer?.seat
+              ? "Your turn"
+              : `${state.players[state.currentSeat]?.displayName ?? "Player"} to act`}
+          </span>
+          <TurnTimer expiresAt={state.turnExpiresAt} totalSeconds={state.turnTimerSeconds} onExpire={handleTimeout} />
+        </div>
       )}
 
       <div className="mt-4">
@@ -214,8 +225,9 @@ export function BlackjackTableClient({ code, theme }: { code: string; viewerId: 
             )}
           </div>
         ) : (
-          <p className="text-center text-sm text-muted-foreground">
-            {state.phase === "dealer-turn" ? "Dealer is playing…" : "Waiting…"}
+          <p className="flex items-center justify-center gap-2 text-center text-sm text-muted-foreground">
+            <Loader2 className="size-3.5 animate-spin" aria-hidden />
+            {state.phase === "dealer-turn" ? "Dealer is playing…" : "Waiting for the other players…"}
           </p>
         )}
       </div>
